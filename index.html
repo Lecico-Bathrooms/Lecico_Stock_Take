@@ -794,10 +794,11 @@ function gbp(n){return '£'+Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))
 /* ---- persistence ---- */
 let locSig='default', customLoc=null;
 let countsChangeTick=0;
+let userCleared=false;   // set when admin does a full "clear all data" so the baked seed does not reload
 let aisleFilter={};   // counter (phone) view: show only the selected aisle
 let _mispSet=null,_mispStamp=-1;
 function mispSetCached(){if(_mispStamp!==countsChangeTick){try{_mispSet=misplacedProductSet();}catch(e){_mispSet=new Set();}_mispStamp=countsChangeTick;}return _mispSet;}
-function save(){countsChangeTick++;try{localStorage.setItem(LS_KEY,JSON.stringify({stamp:dataStamp,settings,counts,boxes,data,locSig,customLoc,teams,teamsDay,people,misplaceDecision,importLog,assignments,audits,auditSample}));}catch(e){}}
+function save(){countsChangeTick++;try{localStorage.setItem(LS_KEY,JSON.stringify({stamp:dataStamp,settings,counts,boxes,data,locSig,customLoc,teams,teamsDay,people,misplaceDecision,importLog,assignments,audits,auditSample,userCleared}));}catch(e){}}
 function readSeed(){
   const el=document.getElementById('__seed');if(!el)return null;
   const t=(el.textContent||'').trim();if(!t)return null;
@@ -811,13 +812,15 @@ function load(){
   if(seed){
     const seedStamp=seed.stamp||null, savedStamp=(s&&s.stamp)||null;
     const hasRows = s && s.data && ['pickface','racking','bulk','floor'].some(a=>(s.data[a]||[]).length);
-    // Use the file's baked-in data when there's nothing saved yet, OR this file is a different dataset
-    // (different stamp) than what's stored on this device — so a re-uploaded file always loads fresh.
-    if(!hasRows || (seedStamp && seedStamp!==savedStamp)) s=seed;
+    const cleared = s && s.userCleared;
+    // A different file version (new stamp) always loads fresh. Otherwise load the baked data only on a
+    // genuinely empty device — NOT one the admin deliberately cleared (which stays blank until re-import).
+    if(seedStamp && seedStamp!==savedStamp){ s=seed; }
+    else if(!hasRows && !cleared){ s=seed; }
   }
   try{if(s){
     if(s.settings)settings=Object.assign(settings,s.settings);
-    counts=s.counts||{};boxes=s.boxes||[];data=s.data||{};locSig=s.locSig||'default';customLoc=s.customLoc||null;
+    counts=s.counts||{};boxes=s.boxes||[];data=s.data||{};locSig=s.locSig||'default';customLoc=s.customLoc||null;userCleared=!!s.userCleared;
     if(s.teams)teams=s.teams;if(s.teamsDay)teamsDay=s.teamsDay;if(s.people)people=s.people;if(s.misplaceDecision)misplaceDecision=s.misplaceDecision;
     if(s.importLog)importLog=s.importLog;
     if(s.assignments)assignments=s.assignments;
@@ -912,6 +915,7 @@ function renderMapUI(headers,sel){
   document.getElementById('cancelImport').onclick=()=>{document.getElementById('importPanel').innerHTML='';pendingRows=null;renderImportZone();};
 }
 function processImport(map){
+  userCleared=false;
   const raw=pendingRows.body.map(r=>({
     loc:up(r[map.loc]), product:up(r[map.product]), desc:norm(r[map.desc]), qty:num(r[map.qty])
   })).filter(r=>r.loc!=='');
@@ -2163,7 +2167,7 @@ function init(){
     save();refreshAll();goView('overview');
     toast('All counts cleared — stock data kept');
   };
-  document.getElementById('clearData').onclick=()=>{if(confirm('Clear all imported data and entered counts? This cannot be undone.')){data={};counts={};boxes=[];save();refreshAll();goView('overview');}};
+  document.getElementById('clearData').onclick=()=>{if(confirm('Clear all imported data and entered counts? This cannot be undone.\n\nThe page stays blank until you import a WMS export again.')){data={};counts={};boxes=[];userCleared=true;save();refreshAll();goView('overview');}};
   document.getElementById('exportCounts').onclick=exportCountsCSV;
   const ps=document.getElementById('publishShared');if(ps)ps.onclick=publishShared;
   document.getElementById('hardReset').onclick=()=>{if(confirm('Discard everything saved on THIS device and reload the data baked into this file? (Other devices are unaffected.)')){try{localStorage.removeItem(LS_KEY);}catch(e){}location.reload();}};
