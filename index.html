@@ -537,7 +537,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15d</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15e</span></p>
     </div>
   </main>
 
@@ -818,10 +818,11 @@ function load(){
     const seedStamp=seed.stamp||null, savedStamp=(s&&s.stamp)||null;
     const hasRows = s && s.data && ['pickface','racking','bulk','floor','mezz'].some(a=>(s.data[a]||[]).length);
     const cleared = s && s.userCleared;
-    // A different file version (new stamp) always loads fresh. Otherwise load the baked data only on a
-    // genuinely empty device — NOT one the admin deliberately cleared (which stays blank until re-import).
-    if(seedStamp && seedStamp!==savedStamp){ s=seed; }
-    else if(!hasRows && !cleared){ s=seed; }
+    // If the admin deliberately cleared this device, keep it blank no matter what (until they Import or Reset).
+    // Otherwise a new file version loads fresh, and a genuinely empty device loads the baked data.
+    if(cleared){ /* stay empty — do not reload the baked data */ }
+    else if(seedStamp && seedStamp!==savedStamp){ s=seed; }
+    else if(!hasRows){ s=seed; }
   }
   try{if(s){
     if(s.settings)settings=Object.assign(settings,s.settings);
