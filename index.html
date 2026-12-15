@@ -537,7 +537,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15c</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15d</span></p>
     </div>
   </main>
 
@@ -2173,7 +2173,9 @@ function init(){
     save();refreshAll();goView('overview');
     toast('All counts cleared — stock data kept');
   };
-  document.getElementById('clearData').onclick=()=>{if(confirm('Clear all imported data and entered counts? This cannot be undone.\n\nThe page stays blank until you import a WMS export again.')){data={};counts={};boxes=[];userCleared=true;save();refreshAll();goView('overview');}};
+  document.getElementById('clearData').onclick=()=>{if(confirm('Clear all imported data and entered counts? This cannot be undone.\n\nThe page stays blank until you import a WMS export again.')){
+    if(syncActive()){AREAS.forEach(a=>(data[a]||[]).forEach(r=>{const rec=counts[rkey(a,r)];if(rec&&rec.qty!==''&&rec.qty!=null)pushCount(a,r.loc,r.product,'');}));if(typeof flushSync==='function')flushSync();}   // blank the shared sheet so sync can't re-add
+    data={};counts={};boxes=[];userCleared=true;save();refreshAll();goView('overview');}};
   document.getElementById('exportCounts').onclick=exportCountsCSV;
   const ps=document.getElementById('publishShared');if(ps)ps.onclick=publishShared;
   document.getElementById('hardReset').onclick=()=>{if(confirm('Discard everything saved on THIS device and reload the data baked into this file? (Other devices are unaffected.)')){try{localStorage.removeItem(LS_KEY);}catch(e){}location.reload();}};
