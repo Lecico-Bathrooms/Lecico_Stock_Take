@@ -537,7 +537,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15e</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-15f</span></p>
     </div>
   </main>
 
@@ -800,10 +800,11 @@ function gbp(n){return '£'+Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))
 let locSig='default', customLoc=null;
 let countsChangeTick=0;
 let userCleared=false;   // set when admin does a full "clear all data" so the baked seed does not reload
+let lastSeedStamp=null;  // which baked (published) version this device has already taken on
 let aisleFilter={};   // counter (phone) view: show only the selected aisle
 let _mispSet=null,_mispStamp=-1;
 function mispSetCached(){if(_mispStamp!==countsChangeTick){try{_mispSet=misplacedProductSet();}catch(e){_mispSet=new Set();}_mispStamp=countsChangeTick;}return _mispSet;}
-function save(){countsChangeTick++;try{localStorage.setItem(LS_KEY,JSON.stringify({stamp:dataStamp,settings,counts,boxes,data,locSig,customLoc,teams,teamsDay,people,misplaceDecision,importLog,assignments,audits,auditSample,userCleared}));}catch(e){}}
+function save(){countsChangeTick++;try{localStorage.setItem(LS_KEY,JSON.stringify({stamp:dataStamp,settings,counts,boxes,data,locSig,customLoc,teams,teamsDay,people,misplaceDecision,importLog,assignments,audits,auditSample,userCleared,lastSeedStamp}));}catch(e){}}
 function readSeed(){
   const el=document.getElementById('__seed');if(!el)return null;
   const t=(el.textContent||'').trim();if(!t)return null;
@@ -815,18 +816,22 @@ function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(LS_KEY));}catch(e){}
   const seed=readSeed();
   if(seed){
-    const seedStamp=seed.stamp||null, savedStamp=(s&&s.stamp)||null;
+    const seedStamp=seed.stamp||null;
+    const lastSeed=(s&&s.lastSeedStamp)||null;
     const hasRows = s && s.data && ['pickface','racking','bulk','floor','mezz'].some(a=>(s.data[a]||[]).length);
     const cleared = s && s.userCleared;
-    // If the admin deliberately cleared this device, keep it blank no matter what (until they Import or Reset).
-    // Otherwise a new file version loads fresh, and a genuinely empty device loads the baked data.
-    if(cleared){ /* stay empty — do not reload the baked data */ }
-    else if(seedStamp && seedStamp!==savedStamp){ s=seed; }
+    // Keep the device's own data (imports/counts) across reopens. Only load the baked data when:
+    //  - this device is genuinely empty (first open), OR
+    //  - a NEWLY PUBLISHED file arrives (its seed stamp differs from the last one this device took on).
+    // A deliberate full clear overrides everything and stays blank until Import/Reset.
+    if(cleared){ /* stay empty */ }
+    else if(seedStamp && seedStamp!==lastSeed){ s=seed; }
     else if(!hasRows){ s=seed; }
+    if(s) s.lastSeedStamp=seedStamp;   // remember the baked version we are now on
   }
   try{if(s){
     if(s.settings)settings=Object.assign(settings,s.settings);
-    counts=s.counts||{};boxes=s.boxes||[];data=s.data||{};locSig=s.locSig||'default';customLoc=s.customLoc||null;userCleared=!!s.userCleared;
+    counts=s.counts||{};boxes=s.boxes||[];data=s.data||{};locSig=s.locSig||'default';customLoc=s.customLoc||null;userCleared=!!s.userCleared;lastSeedStamp=s.lastSeedStamp||null;
     if(s.teams)teams=s.teams;if(s.teamsDay)teamsDay=s.teamsDay;if(s.people)people=s.people;if(s.misplaceDecision)misplaceDecision=s.misplaceDecision;
     if(s.importLog)importLog=s.importLog;
     if(s.assignments)assignments=s.assignments;
