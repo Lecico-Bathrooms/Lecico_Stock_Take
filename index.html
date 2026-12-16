@@ -539,7 +539,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16c</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16d</span></p>
     </div>
   </main>
 
@@ -720,43 +720,54 @@ function ensureTeamModel(){
 function personChip(p){return '<div class="pchip" draggable="true" data-pid="'+p.id+'"><span class="pname">'+teEsc(p.name)+'</span><span class="roles"><button class="rtog '+(p.count?'on':'')+'" data-role="count" data-pid="'+p.id+'" title="Counting">📋</button><button class="rtog '+(p.drive?'on':'')+'" data-role="drive" data-pid="'+p.id+'" title="Forklift / driving">🚚</button></span><button class="pdel" data-pdel="'+p.id+'" title="remove person">✕</button></div>';}
 const PROCESS_SLIDES=[
   {t:'Stock Take',s:'Overview',b:[
-    'A full stock count of all products will be held over the stock take dates.',
-    'The intention is to have everything counted in the warehouse by close of play on the final day.',
+    'A full stock count of all products will be held on the stock take date.',
+    'The intention is to have everything counted in the warehouse by close of play on Friday 18th December.',
     'Any discrepancies between WMS and Exchequer will be investigated and adjusted as and when they occur.',
-    'We have opted to do a manual count this year due to ongoing issues with PI Counts via WMS.',
-    'Staff are given counting sheets showing location and stock code, and record the stock quantity visible in the location.']},
+    'We have opted to use a new \u2018Dashboard\u2019 method this year. Counters are sent a link to their phones and use it to enter the count, which then updates automatically to the Stock Take Dashboard.']},
+  {t:'The New Dashboard Method',s:'How it replaces paper this year',b:[
+    'Counting moves from paper to a single live digital dashboard \u2014 the \u201cStock Take Dashboard\u201d.',
+    'One master WMS export is imported at the start, and the dashboard automatically splits it into count sheets by area: Pickface, Racking, Bulk, Floor and Mezzanine.',
+    'Each counter is sent a link, or scans a QR code, that opens the count on their own phone \u2014 there is nothing to install.',
+    'Quantities entered on the phones sync automatically back to the central dashboard in the office.',
+    'The office watches progress build up live \u2014 how much is counted, what needs a re-count, and the running variance \u2014 without collecting and typing up paper.']},
+  {t:'On the Phone',s:'For the counters \u2014 one aisle at a time',b:[
+    'The counter selects their team and sees only the locations for the aisle they have been assigned \u2014 not the whole warehouse.',
+    'For racking, locations are shown by level: all B level first, then C, then D \u2014 so the forklift cage stays at one height.',
+    'For each location they tap the counted quantity into a large on-screen keypad; empty locations are confirmed with a single tap.',
+    'If stock is found in the wrong place, or a different item is in a location, it is recorded on the spot (\u201cFound elsewhere\u201d / \u201cAnother item here\u201d).',
+    'Counts save on the phone and upload automatically \u2014 if signal drops they are kept and synced as soon as it returns.']},
+  {t:'In the Office',s:'For the admin team \u2014 monitoring & adjustments',b:[
+    'The Overview shows live totals: lines counted, re-counts outstanding, adjustments and the running \u00a3 variance \u2014 click any figure to drill straight into the detail.',
+    'Re-Counts, Adjustments and Misplaced Stock each have their own page listing exactly what needs action and where.',
+    'Teams are built by drag-and-drop, with roles (counting / forklift) and assigned areas and aisles.',
+    'Audit progress tracks which bays have been checked; Marketing stock (MOFFICE) is handled separately on its own page.',
+    'When the final figures are in, WMS is corrected to the counted quantities and Exchequer is updated from the WMS email the next day.']},
   {t:'Before the Count',s:'Preparation & cut-offs',b:[
-    'All customers informed we are closed for stock take. No orders processed during this period.',
-    'Standard delivery orders cut-off 5pm Thursday; urgent next-day cut-off 1pm Friday.',
-    'Goods picked before stock take but delivering in the New Year must be palletised, shrink-wrapped, labelled and excluded from the count.',
-    'All picking and related invoices completed by close of play Friday.',
-    'All goods-in paperwork handed to Operations and booked in by close of play Wednesday.',
-    'All credits for returned goods raised and processed by 4pm Thursday; unprocessed returns held in the returns area and marked “Do not count.”',
-    'All breakages placed in the “POT SKIP” location by 2pm Friday and cleared by 4pm the same day.',
-    'No goods-in arrangements after Wednesday without prior approval.']},
+    'All customers will be informed that we are closed for stock take. No orders processed during this period.',
+    'Standard delivery orders cut-off is 5pm Thursday 17th December; urgent next-day orders cut-off is 1pm 18th December.',
+    'Goods picked before stock take but not delivering until the New Year must be palletised, shrink-wrapped, labelled and excluded from the count.',
+    'All picking must be completed by close of play Friday 18th December, with all related invoices completed by then.',
+    'All goods-in paperwork handed to Operations and booked in by close of play Friday 18th December.',
+    'All credits for returned goods raised and processed by 4pm Thursday 17th December; unprocessed returns held in the returns area and clearly marked \u201cDo not count.\u201d',
+    'All warehouse breakages placed in the \u201cPOT SKIP\u201d location by 2pm Friday 18th December and cleared by the Stock/Warehouse team by 4pm the same day.',
+    'No goods-in arrangements after Friday 18th December without prior approval; any goods received later are processed only if time allows, otherwise rejected or set aside, labelled and excluded from the count.']},
   {t:'During the Count',s:'On the floor',b:[
-    'Each counter receives a clipboard and a list of locations. Counts recorded on paper. Each count done by a team of two.',
+    'Each counter receives a clipboard and a list of locations to count, showing Location, Stock Code and Description. Each count is done by a team of two.',
     'All locations must be counted, including empty ones. Stock found in an empty or wrong location must be recorded clearly.',
-    'When a list is complete, return it to the office — DP or JB assigns the next set of locations.',
-    'Figures are compared to the WMS items report and may need a second count if there is a noticeable difference.',
-    'No goods to be moved from the start of the count until checking is complete, without approval from JB/DP/LW.',
+    'When your list is complete, return it to the office \u2014 DP or JB assigns the next set of locations. Report any issues to DP, JB or LW.',
+    'The figures of the count are compared to the WMS items report and may need a second count if there is a noticeable difference.',
+    'Under no circumstances are goods to be moved from the time the count starts until counting and checking are complete, without approval from JB/DP/LW.',
     'Bays are taped off once counted; the team leader ensures each bay is taped off and signed off as complete.']},
   {t:'After the Count',s:'Data entry & adjustments',b:[
     'David, Lukasz & JB control the data entry elements of the stock count.',
-    'Their decision is final in all matters relating to admin and adjustments.',
-    'WMS is adjusted to the correct quantities, then the WMS email is used to correct stock figures in Exchequer the next day.']},
+    'Their decision is final in all matters relating to admin and adjustments.']},
   {t:'Variances',s:'Recount rules',b:[
     'All locations are counted once in the first instance.',
-    'Pickface: if +/- 3 pcs or more, a recount is issued to a team who did not carry out the first count (subject to change for high-value items).',
-    'Bulk: if a product’s bulk locations are out by 1 or more full pallets, a recount is issued for that product and all related locations.',
-    'If an “Unknown Item” is found/recorded in a location, that location must be recounted by a different team.',
-    'David Pearson, Lukasz Witkowski and John Brooks head up the count — report any issues to them first.']},
-  {t:'Counting Sheets',s:'What each sheet shows',b:[
-    'Count Reference — different for each type: LecicoST_Pickface_(page), LecicoST_Bulk Racking_(page), LecicoST_Bulk Lane_(page).',
-    'Header: Date of Count, Counted By, Signature, Initials, Audited By.',
-    'Columns: Location Code, Product Code, Product Description, Count Qty.',
-    'Blank lines are provided for extra stock found.',
-    'These sheets are generated automatically from the Print button in each count view.']}
+    'Pickface: if +/- 3 pcs or more, a recount is issued to a team who did not carry out the first count \u2014 subject to change if the item is high value (a \u00a350 tolerance level is included).',
+    'On an item with a low quantity in stock, a % tolerance level is set which may trigger a recount.',
+    'Bulk: if a product\u2019s bulk locations are out by 1 or more full pallets, a recount is issued for that product and all related locations.',
+    'If an \u201cUnknown Item\u201d is found/recorded in a location, that location must be recounted by a team who did not carry out the first count.',
+    'David Pearson, Lukasz Witkowski and John Brooks head up the count \u2014 report any issues to them first.']}
 ];
 
 /* ================= UTIL ================= */
