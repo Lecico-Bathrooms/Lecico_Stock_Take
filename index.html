@@ -539,7 +539,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16e</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16g</span></p>
     </div>
   </main>
 
@@ -730,12 +730,6 @@ const PROCESS_SLIDES=[
     'Each counter is sent a link, or scans a QR code, that opens the count on their own phone \u2014 there is nothing to install.',
     'Quantities entered on the phones sync automatically back to the central dashboard in the office.',
     'The office watches progress build up live \u2014 how much is counted, what needs a re-count, and the running variance \u2014 without collecting and typing up paper.']},
-  {t:'On the Phone',s:'For the counters \u2014 one aisle at a time',b:[
-    'The counter selects their team and sees only the locations for the aisle they have been assigned \u2014 not the whole warehouse.',
-    'For racking, locations are shown by level: all B level first, then C, then D \u2014 so the forklift cage stays at one height.',
-    'For each location they tap the counted quantity into a large on-screen keypad; empty locations are confirmed with a single tap.',
-    'If stock is found in the wrong place, or a different item is in a location, it is recorded on the spot (\u201cFound elsewhere\u201d / \u201cAnother item here\u201d).',
-    'Counts save on the phone and upload automatically \u2014 if signal drops they are kept and synced as soon as it returns.']},
   {t:'In the Office',s:'For the admin team \u2014 monitoring & adjustments',b:[
     'The Overview shows live totals: lines counted, re-counts outstanding, adjustments and the running \u00a3 variance \u2014 click any figure to drill straight into the detail.',
     'Re-Counts, Adjustments and Misplaced Stock each have their own page listing exactly what needs action and where.',
@@ -751,16 +745,20 @@ const PROCESS_SLIDES=[
     'All credits for returned goods raised and processed by 4pm Thursday 17th December; unprocessed returns held in the returns area and clearly marked \u201cDo not count.\u201d',
     'All warehouse breakages placed in the \u201cPOT SKIP\u201d location by 2pm Friday 18th December and cleared by the Stock/Warehouse team by 4pm the same day.',
     'No goods-in arrangements after Friday 18th December without prior approval; any goods received later are processed only if time allows, otherwise rejected or set aside, labelled and excluded from the count.']},
-  {t:'During the Count',s:'On the floor',b:[
-    'Each counter receives a clipboard and a list of locations to count, showing Location, Stock Code and Description. Each count is done by a team of two.',
-    'All locations must be counted, including empty ones. Stock found in an empty or wrong location must be recorded clearly.',
-    'When your list is complete, return it to the office \u2014 DP or JB assigns the next set of locations. Report any issues to DP, JB or LW.',
-    'The figures of the count are compared to the WMS items report and may need a second count if there is a noticeable difference.',
-    'Under no circumstances are goods to be moved from the time the count starts until counting and checking are complete, without approval from JB/DP/LW.',
+  {t:'During the Count',s:'On the floor \u2014 counting on the phones',b:[
+    'Each counter opens the count on their phone and sees only the locations for the aisle they have been assigned \u2014 not the whole warehouse. Counting is done by a team of two.',
+    'For racking, locations are shown by level: all B level first, then C, then D, so the forklift cage stays at one height.',
+    'For each location the counted quantity is tapped into the on-screen keypad; empty locations must still be checked and are confirmed with a single tap.',
+    'If stock is found in the wrong place, or a different item is in a location, it is recorded on the spot (\u201cFound elsewhere\u201d / \u201cAnother item here\u201d).',
+    'Counts upload automatically to the dashboard \u2014 if signal drops they are held on the phone and synced as soon as it returns.',
+    'No goods are to be moved from the start of the count until counting and checking are complete, without approval from JB/DP/LW. Report any issues to DP, JB or LW.',
     'Bays are taped off once counted; the team leader ensures each bay is taped off and signed off as complete.']},
   {t:'After the Count',s:'Data entry & adjustments',b:[
     'David, Lukasz & JB control the data entry elements of the stock count.',
-    'Their decision is final in all matters relating to admin and adjustments.']},
+    'Their decision is final in all matters relating to admin and adjustments.',
+    'Once counting and all re-counts are complete, the items needing adjustment are reviewed and submitted to the management team for approval \u2014 no change is made until it is signed off.',
+    'Approved adjustments are then actioned on WMS by a dedicated team of super users, working from the agreed list.',
+    'Each WMS adjustment automatically triggers Exchequer to make the matching adjustment, keeping both systems aligned.']},
   {t:'Variances',s:'Recount rules',b:[
     'All locations are counted once in the first instance.',
     'Pickface: if +/- 3 pcs or more, a recount is issued to a team who did not carry out the first count \u2014 subject to change if the item is high value (a \u00a350 tolerance level is included).',
