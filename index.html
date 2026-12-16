@@ -32,7 +32,9 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:13px}
 
-  .sidebar{width:210px;background:var(--navy);color:#b9c4db;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none}
+  .sidebar{width:210px;background:var(--navy);color:#b9c4db;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none;overflow-y:auto}
+  .sidebar::-webkit-scrollbar{width:8px}.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:8px}
+  .nav{flex:none}.side-foot{flex:none}
   .brand{margin:12px;padding:12px 10px;background:#fff;border-radius:10px;border-top:3px solid var(--orange);box-shadow:0 1px 5px rgba(0,0,0,.28)}
   .brand img{width:150px;max-width:100%;height:auto;display:block;margin:0 auto}
   .nav{padding:8px 8px}
@@ -539,7 +541,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16g</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-16i</span></p>
     </div>
   </main>
 
@@ -751,8 +753,7 @@ const PROCESS_SLIDES=[
     'For each location the counted quantity is tapped into the on-screen keypad; empty locations must still be checked and are confirmed with a single tap.',
     'If stock is found in the wrong place, or a different item is in a location, it is recorded on the spot (\u201cFound elsewhere\u201d / \u201cAnother item here\u201d).',
     'Counts upload automatically to the dashboard \u2014 if signal drops they are held on the phone and synced as soon as it returns.',
-    'No goods are to be moved from the start of the count until counting and checking are complete, without approval from JB/DP/LW. Report any issues to DP, JB or LW.',
-    'Bays are taped off once counted; the team leader ensures each bay is taped off and signed off as complete.']},
+    'No goods are to be moved from the start of the count until counting and checking are complete, without approval from JB/DP/LW. Report any issues to DP, JB or LW.']},
   {t:'After the Count',s:'Data entry & adjustments',b:[
     'David, Lukasz & JB control the data entry elements of the stock count.',
     'Their decision is final in all matters relating to admin and adjustments.',
