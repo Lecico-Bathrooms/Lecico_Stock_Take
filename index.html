@@ -426,8 +426,8 @@
 .asg-bp{margin-left:auto;font-size:10.5px;font-weight:800;color:#0f3d24;background:rgba(255,255,255,.78);padding:2px 8px;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .asg-brm{color:#b23850;cursor:pointer;font-weight:800;font-size:12px;opacity:0;transition:.12s}
 .asg-barchip:hover .asg-brm{opacity:1}
-.asg-ov{position:fixed;inset:0;background:rgba(14,24,46,.5);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:80}
-.asg-ov.show{display:flex}
+.asg-ov{position:fixed;inset:0;background:rgba(14,24,46,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:80;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+.asg-ov.show{opacity:1;visibility:visible}
 .asg-modal{width:390px;max-width:92vw;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 30px 80px rgba(14,24,46,.5);animation:asgpop .18s ease}
 @keyframes asgpop{from{transform:translateY(12px) scale(.97);opacity:0}to{transform:none;opacity:1}}
 .asg-mtop{padding:18px 20px;color:#fff;position:relative}
@@ -435,8 +435,9 @@
 .asg-mais{font-size:23px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
 .asg-mteam{margin-top:8px;display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.2);padding:4px 11px;border-radius:30px;font-size:12px;font-weight:700}
 .asg-mav{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:9px}
-.asg-x{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;line-height:1;color:#fff;background:rgba(255,255,255,.18);transition:background .12s;user-select:none}
-.asg-x:hover{background:rgba(255,255,255,.34)}
+.asg-x{position:absolute;top:11px;right:11px;width:34px;height:34px;border:none;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:19px;line-height:1;color:#fff;background:rgba(255,255,255,.2);transition:background .12s,transform .08s;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.asg-x:hover{background:rgba(255,255,255,.36)}
+.asg-x:active{transform:scale(.88);background:rgba(255,255,255,.5)}
 .asg-back{position:absolute;top:13px;left:16px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:700;color:#fff;background:rgba(255,255,255,.22);padding:5px 12px;border-radius:30px;transition:.12s}
 .asg-back:hover{background:rgba(255,255,255,.34)}
 .asg-mbody{padding:18px 20px}
@@ -620,7 +621,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17c</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17d</span></p>
     </div>
   </main>
 
