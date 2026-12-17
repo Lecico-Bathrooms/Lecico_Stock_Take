@@ -620,7 +620,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17b</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17c</span></p>
     </div>
   </main>
 
@@ -2383,12 +2383,30 @@ function fillSettings(){
 }
 
 /* ================= INIT ================= */
+function pruneRemovedLocs(){            // drop stale empty placeholders for locations removed from the list (keeps anything counted)
+  let removed=0;
+  AREAS.forEach(area=>{if(!data[area])return;const before=data[area].length;
+    data[area]=data[area].filter(r=>{
+      const info=locMap[up(r.loc)];
+      if(info&&info.area)return true;                                   // still in the location list
+      if(isMarketingLoc(r.loc))return true;                             // marketing handled on its own page
+      const rec=counts[rkey(area,r)]||{};
+      const counted=(rec.qty!==''&&rec.qty!=null&&rec.qty!==undefined)||rec.confEmpty;
+      if(counted||r.relocFrom||r.added)return true;                     // keep anything touched, added, or found-elsewhere
+      const prod=up(r.product);
+      if((prod===''||prod==='EMPTY')&&num(r.wms)===0)return false;      // stale empty placeholder, off-list -> drop
+      return true;                                                      // keep genuine off-list rows (they show under Unmatched)
+    });
+    removed+=before-data[area].length;});
+  return removed;
+}
 function init(){
   load();
   admin=false;                                    // ALWAYS start locked (user view) on every open
   try{localStorage.removeItem('lecico_admin');sessionStorage.removeItem('lecico_admin');}catch(e){}
   buildLocMap(customLoc||LOCATION_LIST_DEFAULT);
   ensureIds();
+  if(pruneRemovedLocs())save();                     // self-heal: clear locations deleted from the list
   AREAS.forEach(a=>{if(data[a])data[a].sort(sortRows);});   // order by aisle & side (odd/even split) for grouping
   document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>goView(a.dataset.view));
   document.getElementById('importBtn').onclick=()=>{goView('overview');fileInput.click();};
