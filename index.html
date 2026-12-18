@@ -470,6 +470,7 @@
 @media (max-width:760px){.asg-board{grid-template-columns:1fr}.asg-pool{position:static;max-height:none}}
 </style>
 <style>.btn .refico{display:inline-block}.btn.spin .refico{animation:refspin .7s linear infinite}@keyframes refspin{to{transform:rotate(360deg)}}</style>
+<style>tr.ansel-on td{background:#fff7e9 !important}</style>
 </head>
 <body>
   <aside class="sidebar">
@@ -626,7 +627,7 @@
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17i</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-17k</span></p>
     </div>
   </main>
 
@@ -1623,6 +1624,8 @@ function drawBoxes(){
 }
 
 /* ================= ALL NUMBERS ================= */
+let anSel=new Set();                 // All Numbers: lines ticked for audit
+function anKey(r){return r.area+'|'+up(r.loc)+'|'+up(r.product);}
 function renderAllNumbers(){
   const host=document.getElementById('view-allnumbers');
   const q=up(document.getElementById('searchBox').value);
@@ -1633,11 +1636,15 @@ function renderAllNumbers(){
   if(q)all=all.filter(r=>up(r.loc).includes(q)||up(r.product).includes(q)||up(r.desc).includes(q)||up(r.area).includes(q));
   if(!all.length){host.innerHTML=`<div class="empty-state"><h2>Nothing to reconcile yet</h2><p>Import your WMS export first.</p></div>`;return;}
   let totVar=0;all.forEach(r=>{if(r.qty!==''&&r.qty!=null){const d=num(r.qty)-r.wms;const iv=d!==0?impactVal(r.product,{cost:r.cost},d):null;if(iv!=null)totVar+=iv;}});
+  const esc=x=>String(x==null?'':x).replace(/"/g,'&quot;');
+  const selCount=all.filter(r=>anSel.has(anKey(r))).length;
+  const allChecked=all.length>0 && selCount===all.length;
   const rowsHtml=all.map(r=>{
     const diff=(r.qty===''||r.qty==null)?'':(num(r.qty)-r.wms);
     const iv=(diff!==''&&diff!==0)?impactVal(r.product,{cost:r.cost},diff):null;
     const impact=iv==null?'':`<span class="${iv<0?'down':'up'}">${iv<0?'-':''}${gbp(iv)}</span>`;
-    return `<tr><td><span class="pill">${AREA_LABEL[r.area]}</span></td><td class="mono">${r.loc}</td><td class="mono">${r.product}</td><td>${r.desc||''}</td><td class="num">${r.wms}</td><td class="num">${(r.qty===''||r.qty==null)?'':r.qty}</td><td class="num ${diff<0?'down':diff>0?'up':''}">${diff}</td><td class="num">${impact}</td><td><span class="tag ${tagClass(r.note)}">${r.note}</span></td></tr>`;}).join('');
+    const k=anKey(r);
+    return `<tr class="${anSel.has(k)?'ansel-on':''}"><td style="text-align:center"><input type="checkbox" class="ansel" data-k="${esc(k)}" ${anSel.has(k)?'checked':''}></td><td><span class="pill">${AREA_LABEL[r.area]}</span></td><td class="mono">${r.loc}</td><td class="mono">${r.product}</td><td>${r.desc||''}</td><td class="num">${r.wms}</td><td class="num">${(r.qty===''||r.qty==null)?'':r.qty}</td><td class="num ${diff<0?'down':diff>0?'up':''}">${diff}</td><td class="num">${impact}</td><td><span class="tag ${tagClass(r.note)}">${r.note}</span></td></tr>`;}).join('');
   host.innerHTML=`
     <section class="kpis" style="grid-template-columns:repeat(4,1fr)">
       <div class="kpi"><div class="lab">Total lines</div><div class="val">${all.length}</div></div>
@@ -1645,12 +1652,34 @@ function renderAllNumbers(){
       <div class="kpi"><div class="lab">Adjustments</div><div class="val">${all.filter(r=>r.note==='Adjust').length}</div></div>
       <div class="kpi hl"><div class="lab">Net variance £</div><div class="val">${totVar?('£'+Math.round(totVar).toLocaleString()):'—'}</div></div>
     </section>
-    <div class="card"><div class="ch"><h3>All Numbers</h3><span class="sub">every area combined — filter with the search box</span>
-      <button class="btn ghost" id="anExport" style="margin-left:auto">Export CSV</button></div>
-    <div class="tablewrap"><table><thead><tr><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="num">WMS</th><th class="num">Count</th><th class="num">Diff</th><th class="num">£ Impact</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+    <div class="card"><div class="ch"><h3>All Numbers</h3><span class="sub">tick the lines to audit, then export your selection to Excel</span></div>
+      <div class="toolbar" style="padding:10px 15px;border-bottom:1px solid var(--line-2)">
+        <span class="pill" id="anSelCount">${selCount} selected</span>
+        <button class="btn ghost" id="anSelAll">Select all shown</button>
+        <button class="btn ghost" id="anSelClear">Clear selection</button>
+        <div style="margin-left:auto"></div>
+        <button class="btn" id="anExportSel" style="font-weight:700">⬇ Export selected to Excel</button>
+        <button class="btn ghost" id="anExport">Export all (CSV)</button>
+      </div>
+    <div class="tablewrap"><table><thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="anAll" ${allChecked?'checked':''} title="Select / deselect all shown"></th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="num">WMS</th><th class="num">Count</th><th class="num">Diff</th><th class="num">£ Impact</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+  const upd=()=>{const n=all.filter(r=>anSel.has(anKey(r))).length;const el=document.getElementById('anSelCount');if(el)el.textContent=n+' selected';const h=document.getElementById('anAll');if(h)h.checked=(all.length>0&&n===all.length);};
+  host.querySelectorAll('.ansel').forEach(cb=>cb.onchange=()=>{const k=cb.dataset.k;if(cb.checked)anSel.add(k);else anSel.delete(k);cb.closest('tr').classList.toggle('ansel-on',cb.checked);upd();});
+  const head=document.getElementById('anAll');if(head)head.onchange=()=>{if(head.checked)all.forEach(r=>anSel.add(anKey(r)));else all.forEach(r=>anSel.delete(anKey(r)));renderAllNumbers();};
+  document.getElementById('anSelAll').onclick=()=>{all.forEach(r=>anSel.add(anKey(r)));renderAllNumbers();};
+  document.getElementById('anSelClear').onclick=()=>{all.forEach(r=>anSel.delete(anKey(r)));renderAllNumbers();};
   document.getElementById('anExport').onclick=exportCountsCSV;
+  document.getElementById('anExportSel').onclick=()=>exportAuditSelection(all);
 }
-
+function exportAuditSelection(all){
+  const sel=all.filter(r=>anSel.has(anKey(r)));
+  if(!sel.length){toast('Tick some lines first');return;}
+  const out=[['Area','Location','Product','Description','WMS Qty','Counted Qty','Difference','£ Impact','Note','Physical Count (audit)','Audited By','Audit Notes']];
+  sel.forEach(r=>{const diff=(r.qty===''||r.qty==null)?'':(num(r.qty)-r.wms);const iv=(diff!==''&&diff!==0)?impactVal(r.product,{cost:r.cost},diff):null;
+    out.push([AREA_LABEL[r.area]||r.area,r.loc,r.product,r.desc||'',r.wms,(r.qty==null?'':r.qty),diff,(iv==null?'':Math.round(iv)),r.note,'','','']);});
+  const csv=out.map(row=>row.map(c=>`"${String(c==null?'':c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadCSV(csv,'Lecico_Audit_Selection_'+settings.year+'.csv');
+  toast(sel.length+' line'+(sel.length===1?'':'s')+' exported for audit');
+}
 /* ================= PROCESS (embedded slides) ================= */
 let procIdx=0;
 function renderProcess(){
@@ -2753,15 +2782,16 @@ function applyPulled(list){
     else if(currentView==='assign'){if(!asgBusy)renderAssign();}}
 }
 /* ---- shared config (assignments + teams) via the sheet ---- */
-let cfgTimer=null;
+let cfgTimer=null, cfgLocalTs=0;   // cfgLocalTs: when this device last changed config locally (protects it from a stale echo)
 function pushConfig(){
+  cfgLocalTs=Date.now();                    // our local config is now the authority for a short window
   if(!syncActive())return;
   clearTimeout(cfgTimer);
   cfgTimer=setTimeout(()=>{
     const cfg=JSON.stringify({assignments,teams,teamsDay,people,audits});
     if(gsAvailable()){try{google.script.run.withSuccessHandler(function(){}).withFailureHandler(function(){}).gsPushConfig(cfg);}catch(e){}}
     else{fetch(syncURL(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'config',config:JSON.parse(cfg)})}).catch(()=>{});}
-  },1200);
+  },400);
 }
 function pullConfig(){
   if(!syncActive())return;
@@ -2770,6 +2800,7 @@ function pullConfig(){
   else{const u=syncURL();fetch(u+(u.indexOf('?')>=0?'&':'?')+'action=config').then(r=>r.json()).then(res=>apply(res&&res.config)).catch(()=>{});}
 }
 function applyConfig(cfg){
+  if(Date.now()-cfgLocalTs < 7000)return;   // just edited here — don't let a stale pull revert it before our push propagates
   let changed=false;
   if(cfg.assignments && JSON.stringify(cfg.assignments)!==JSON.stringify(assignments)){assignments=cfg.assignments;changed=true;}
   if(cfg.audits && JSON.stringify(cfg.audits)!==JSON.stringify(audits)){Object.assign(audits,cfg.audits);changed=true;if(currentView==='audit')renderAudit();}
