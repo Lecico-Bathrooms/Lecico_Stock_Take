@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21l</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21m</span></p>
     </div>
   </main>
 
@@ -2275,7 +2275,7 @@ function renderMovePutaway(){
       val:c!=null?e.matched*c:null};});
   if(!tasks.length){host.innerHTML=`<div class="empty-state"><h2>No move / putaway tasks yet</h2><p>When you choose <b>Move</b> or <b>Leave \u00b7 update WMS</b> on the Misplaced page, the relocation tasks appear here as a worklist for WMS.</p></div>`;return;}
   const openT=tasks.filter(t=>!t.done),doneT=tasks.filter(t=>t.done);
-  const bay=x=>`<div style="white-space:nowrap"><b>${x.loc}</b> &times;${x.qty} <span style="color:var(--muted)">(${x.count}/${x.wms})</span></div>`;
+  const bay=x=>`<div style="white-space:nowrap"><b>${x.loc}</b> &times;${x.qty}</div>`;
   const row=t=>`<tr class="${t.done?'mv-done':''}"><td style="text-align:center"><input type="checkbox" class="mv-chk" data-p="${up(t.product)}" ${t.done?'checked':''}></td>
     <td><span class="tag ${t.action==='move'?'move':'check'}">${t.action==='move'?'Putaway (physical)':'WMS system move'}</span></td>
     <td class="mono">${t.product}</td><td>${t.desc||''}</td><td class="num">${t.qty}</td>
@@ -2291,17 +2291,17 @@ function renderMovePutaway(){
       <div class="kpi hl"><div class="lab">Done</div><div class="val" style="color:#1f9d55">${doneT.length}</div></div>
     </section>
     <div class="toolbar" style="margin:0 0 12px"><span class="pill">${openT.length} outstanding</span><div style="margin-left:auto"></div><button class="btn orange" id="mvPrint">Print worksheet</button></div>
-    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">each bay shows × quantity to move and (found / WMS) · tick as completed</span></div>
-    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From · &times;qty (found/WMS)</th><th></th><th>To · &times;qty (found/WMS)</th><th class="num">Value</th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
+    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">each bay shows × quantity to move · tick as completed</span></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From · &times;qty</th><th></th><th>To · &times;qty</th><th class="num">Value</th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
   host.querySelectorAll('.mv-chk').forEach(cb=>cb.onchange=()=>{mpToggleDone(cb.dataset.p);renderMovePutaway();});
   host.querySelector('#mvPrint').onclick=()=>printMovePutaway(tasks);
 }
 function printMovePutaway(tasks){
-  const bayT=x=>x.loc+' \u00d7'+x.qty+' ('+x.count+'/'+x.wms+')';
+  const bayT=x=>x.loc+' \u00d7'+x.qty;
   const body=tasks.map(t=>`<tr><td>${t.action==='move'?'Putaway':'WMS move'}</td><td style="font-family:monospace">${t.product}</td><td>${t.desc||''}</td><td style="text-align:right">${t.qty}</td><td style="font-family:monospace;font-size:10px">${t.fromD.map(bayT).join('<br>')}</td><td style="font-family:monospace;font-size:10px">${t.toD.map(bayT).join('<br>')}</td><td style="width:60px"></td></tr>`).join('');
   const html=`<div class="sheet"><div class="sheethdr"><div class="ref">${refBase()}_MovePutaway_1</div><div class="meta">Stock Take ${settings.year}</div></div>
     <div class="sheettitle">MOVE / PUTAWAY WORKLIST</div>
-    <table class="mp" style="font-size:11px"><thead><tr><th>Type</th><th>Product</th><th>Description</th><th style="text-align:right">Qty</th><th>From (&times;qty, found/WMS)</th><th>To (&times;qty, found/WMS)</th><th style="width:60px;white-space:nowrap">Done</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    <table class="mp" style="font-size:11px"><thead><tr><th>Type</th><th>Product</th><th>Description</th><th style="text-align:right">Qty</th><th>From (&times;qty)</th><th>To (&times;qty)</th><th style="width:60px;white-space:nowrap">Done</th></tr></thead><tbody>${body}</tbody></table></div>`;
   doPrint(html,true);
 }
 function printMisplaced(items){
