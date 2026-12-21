@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21s</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21t</span></p>
     </div>
   </main>
 
@@ -1196,14 +1196,16 @@ function renderCountView(area){
       const tot=ar.length;
       const cnt=ar.filter(r=>{const rc=counts[rkey(area,r)]||{};return rc.qty!==''&&rc.qty!=null&&rc.qty!==undefined;}).length;
       const done=tot>0&&cnt===tot;
-      return `<option value="${a}">${done?'\u2713 ':''}Aisle ${a} (${cnt}/${tot})${done?' \u2014 done':''}</option>`;
+      return `<option value="${a}" style="${done?'background-color:#cdeccd;color:#15682f;font-weight:700':''}">${done?'\u2713 ':''}Aisle ${a} (${cnt}/${tot})${done?' \u2014 done':''}</option>`;
     }).join('');
+  const _curA=(!admin)?(aisleFilter[area]||aisles[0]||''):'';
+  const _curDone=_curA&&(function(){const ar=baseRows.filter(r=>aisleKey(r)===_curA);const t=ar.length;const c=ar.filter(r=>{const rc=counts[rkey(area,r)]||{};return rc.qty!==''&&rc.qty!=null&&rc.qty!==undefined;}).length;return t>0&&c===t;})();
   let html=`
   <div class="toolbar" style="margin-bottom:12px">
      <span class="pill">${rows.length} lines</span>
      <span class="pill">${counted}/${rows.length} counted</span>
      <button class="btn" id="refresh_${area}" title="Pull the latest counts from the shared sheet" style="font-weight:700;display:inline-flex;align-items:center;gap:6px"><span class="refico">↻</span> Refresh</button>
-     <label class="switch"><select id="aisleJump_${area}" style="border:1px solid var(--line);border-radius:5px;padding:5px 8px;color:var(--navy-2)">${aisleOpts}</select></label>
+     <label class="switch"><select id="aisleJump_${area}" style="border:1px solid ${_curDone?'#1f9d55':'var(--line)'};border-radius:5px;padding:5px 8px;${_curDone?'background:#cdeccd;color:#15682f;font-weight:700':'color:var(--navy-2)'}">${aisleOpts}</select></label>
      <label class="switch adm-col"><input type="checkbox" id="hideDone_${area}"> hide completed (OK)</label>
      <label class="switch adm-col"><input type="checkbox" id="onlyIssues_${area}"> only issues (Re-Count / Check)</label>
      <div style="margin-left:auto"></div>
