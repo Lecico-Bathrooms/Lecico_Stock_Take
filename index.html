@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21n</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21q</span></p>
     </div>
   </main>
 
@@ -1175,6 +1175,7 @@ function areaRowsFiltered(area){
 }
 function renderCountView(area){
   const _wy=(window.pageYOffset||(document.scrollingElement||document.documentElement).scrollTop||0);   // keep scroll across in-view re-renders (delete / add / found / refresh); deliberate nav still tops afterwards
+  const _mn=document.querySelector('.main');const _my=_mn?_mn.scrollTop:0;   // also preserve the .main scroll container
   const host=document.getElementById('view-'+area);
   const rows=data[area]||[];
   if(!rows.length){host.innerHTML=`<div class="empty-state"><h2>No ${AREA_LABEL[area]} data yet</h2><p>Import your WMS export from the Overview to populate this view.</p></div>`;return;}
@@ -1271,7 +1272,7 @@ function renderCountView(area){
     else{ setTimeout(()=>{rfb.classList.remove('spin');renderCountView(area);toast('Refreshed');},150); } };
   const hd=document.getElementById('hideDone_'+area),oi=document.getElementById('onlyIssues_'+area);
   hd.onchange=oi.onchange=()=>drawRows(area,areaRowsFiltered(area),showOE);
-  try{window.scrollTo(0,_wy);}catch(e){}try{(document.scrollingElement||document.documentElement).scrollTop=_wy;}catch(e){}
+  try{const _m2=document.querySelector('.main');if(_m2)_m2.scrollTop=_my;}catch(e){}try{window.scrollTo(0,_wy);}catch(e){}try{(document.scrollingElement||document.documentElement).scrollTop=_wy;}catch(e){}
 }
 function drawRows(area,rows,showOE){
   const hideDone=document.getElementById('hideDone_'+area)?.checked;
@@ -1831,10 +1832,10 @@ function asgColor(name){const t=asgTeams().find(x=>x.name===name);return t?t.col
 function asgMix(a,b,t){t=Math.max(0,Math.min(1,t));const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('');}
 function asgFill(p){return 'linear-gradient(90deg,'+asgMix('#f4a63c','#17a34a',p/100)+','+asgMix('#ffd36b','#2fcf6f',p/100)+')';}
 function asgBuild(){const m={};
-  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{const k=aisleKey(r);const e=m[k]||(m[k]={key:k,areas:{},total:0,counted:0,recount:0,adjust:0,empty:0});
+  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{const k=aisleKey(r);const e=m[k]||(m[k]={key:k,areas:{},total:0,counted:0,recount:0,recountReady:0,adjust:0,empty:0});
     e.areas[area]=(e.areas[area]||0)+1;e.total++;const rec=counts[rkey(area,r)]||{};const note=noteFor(area,r.wms,rec,r.product);
     const has=(rec.qty!==''&&rec.qty!=null&&rec.qty!==undefined);if(has)e.counted++;
-    if(note==='Re-Count')e.recount++;else if(note==='Adjust')e.adjust++;else if(note==='Empty'||note==='Confirmed Empty')e.empty++;}));
+    if(note==='Re-Count'){e.recount++;if(!(uncountedByProduct()[up(r.product)]>0))e.recountReady++;}else if(note==='Adjust')e.adjust++;else if(note==='Empty'||note==='Confirmed Empty')e.empty++;}));
   Object.values(m).forEach(e=>{e.primary=Object.keys(e.areas).sort((a,b)=>e.areas[b]-e.areas[a])[0];e.areaLabel=Object.keys(e.areas).map(a=>AREA_LABEL[a]).join(' · ');e.pct=e.total?Math.round(e.counted/e.total*100):0;});
   return m;}
 function asgDetail(key,metric){const out=[];
@@ -1848,7 +1849,7 @@ function asgDetail(key,metric){const out=[];
   return out;}
 function asgChip(e){return '<span class="asg-chip" data-key="'+asgE(e.key)+'"><span class="asg-h">⠿</span>'+asgE(e.key)+'<span class="asg-n">'+e.total+'</span></span>';}
 function asgBar(e){const p=e.pct;return '<div class="asg-barchip" data-key="'+asgE(e.key)+'" title="'+e.counted+' of '+e.total+' counted"><div class="asg-fill" style="width:'+p+'%;background:'+asgFill(p)+'"></div><div class="asg-bc"><span class="asg-bk">'+asgE(e.key)+'</span><span class="asg-bsub">'+e.counted+'/'+e.total+'</span><span class="asg-bp">'+p+'%</span><span class="asg-brm" data-rm="'+asgE(e.key)+'">✕</span></div></div>';}
-function asgRcChip(e){return '<span class="asg-rcchip" data-rckey="'+asgE(e.key)+'"><span class="asg-h" style="color:#e0b877">\u21bb</span>'+asgE(e.key)+'<span class="asg-rcn">'+e.recount+'</span></span>';}
+function asgRcChip(e){return '<span class="asg-rcchip" data-rckey="'+asgE(e.key)+'"><span class="asg-h" style="color:#e0b877">\u21bb</span>'+asgE(e.key)+'<span class="asg-rcn">'+(e.recountReady!=null?e.recountReady:e.recount)+'</span></span>';}
 function asgRcBar(e){return '<div class="asg-rcbar" data-rckey="'+asgE(e.key)+'"><span class="asg-h" style="color:#e0b877">\u21bb</span><span class="asg-rck">'+asgE(e.key)+'</span><span class="asg-rcsub">'+e.recount+' to re-count</span><span class="asg-rcrm" data-rcrm="'+asgE(e.key)+'">\u2715</span></div>';}
 function renderAssign(){
   const host=document.getElementById('view-assign');
@@ -1858,7 +1859,8 @@ function renderAssign(){
     if(_oh){save();pushConfig();}}
   const stats=asgBuild();const keys=Object.values(stats);
   let _rch=false;Object.keys(rcAssign).forEach(k=>{if(!stats[k]||stats[k].recount<=0){delete rcAssign[k];_rch=true;}});if(_rch){save();pushConfig();}
-  const rcKeys=keys.filter(e=>e.recount>0);   // aisles containing locations still flagged for re-count
+  const rcKeys=keys.filter(e=>e.recount>0);   // any aisle with a re-count flag (team cards + self-heal)
+  const rcPool=keys.filter(e=>e.recountReady>0);   // only aisles with READY re-counts (not 'wait') show in the pool
   if(!keys.length){host.innerHTML='<div class="empty-state"><h2>No data yet</h2><p>Import your WMS export first, then assign aisles to teams here.</p></div>';return;}
   const TM=asgTeams();const byArea={};keys.forEach(e=>{(byArea[e.primary]=byArea[e.primary]||[]).push(e);});
   Object.values(byArea).forEach(a=>a.sort((x,y)=>x.key<y.key?-1:1));
@@ -1868,7 +1870,7 @@ function renderAssign(){
   AREAS.forEach(area=>{const arr=(byArea[area]||[]).filter(e=>!assignments[e.key]);if(!arr.length)return;
     poolHtml+='<div class="asg-ahdr"><span class="asg-adot" style="background:'+ASG_ACOL[area]+'"></span>'+AREA_LABEL[area]+'<span class="asg-acnt">'+arr.length+'</span></div><div class="asg-chips">'+arr.map(asgChip).join('')+'</div>';});
   if(!poolHtml)poolHtml='<div class="asg-empty">All aisles assigned 🎉</div>';
-  if(rcKeys.length){const rcUn=rcKeys.filter(e=>!rcAssign[e.key]);
+  if(rcPool.length){const rcUn=rcPool.filter(e=>!rcAssign[e.key]);
     poolHtml+='<div class="asg-rchdr">\u21bb Re-count aisles<span class="asg-acnt">'+rcUn.length+'</span></div>';
     if(!rcUn.length){poolHtml+='<div class="asg-empty" style="margin:4px 0 0">All re-counts assigned \u2713</div>';}
     else{const rcByArea={};rcUn.forEach(e=>{(rcByArea[e.primary]=rcByArea[e.primary]||[]).push(e);});
@@ -2197,7 +2199,9 @@ function mpClear(product){delete misplaceDecision[up(product)];save();updateBadg
 function mpWhen(w){if(!w)return '';try{var d=new Date(w);return d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
 function renderMisplaced(){
   const host=document.getElementById('view-misplaced');
-  const items=misplacedItems();
+  let items=misplacedItems();
+  const _q=up((document.getElementById('searchBox')||{}).value||'');
+  if(_q)items=items.filter(e=>up(e.product).includes(_q)||up(e.desc||'').includes(_q)||e.shorts.some(x=>up(x.loc).includes(_q))||e.overs.some(x=>up(x.loc).includes(_q)));
   if(!items.length){host.innerHTML=`<div class="empty-state"><h2>No misplaced stock detected</h2><p>This finds a product that is <b>short</b> in one location but <b>found / over</b> in another \u2014 likely the same stock in the wrong place. It fills in as you enter counts.</p></div>`;return;}
   const undecided=items.filter(e=>!mpDec(e.product));
   const decided=items.filter(e=>mpDec(e.product));
@@ -2266,13 +2270,15 @@ function misplacedAdjSection(){
 function renderMovePutaway(){
   const host=document.getElementById('view-movnput');
   const items=misplacedItems();
-  const tasks=items.filter(e=>{const d=mpDec(e.product);return d&&(d.action==='move'||d.action==='transfer');}).map(e=>{const d=mpDec(e.product);const c=COST_MAP[up(e.product)];
+  const _q=up((document.getElementById('searchBox')||{}).value||'');
+  let tasks=items.filter(e=>{const d=mpDec(e.product);return d&&(d.action==='move'||d.action==='transfer');}).map(e=>{const d=mpDec(e.product);const c=COST_MAP[up(e.product)];
     const _mk=x=>({loc:x.loc,qty:x.qty,count:x.count,wms:x.wms});
     const fromD=(d.action==='move'?e.overs:e.shorts).map(_mk);
     const toD=(d.action==='move'?e.shorts:e.overs).map(_mk);
     return {product:e.product,desc:e.desc,qty:e.matched,action:d.action,done:!!d.done,fromD,toD,
       from:fromD.map(x=>x.loc).join(', '),to:toD.map(x=>x.loc).join(', '),
       val:c!=null?e.matched*c:null};});
+  if(_q)tasks=tasks.filter(t=>up(t.product).includes(_q)||up(t.desc||'').includes(_q)||up(t.from).includes(_q)||up(t.to).includes(_q));
   if(!tasks.length){host.innerHTML=`<div class="empty-state"><h2>No move / putaway tasks yet</h2><p>When you choose <b>Move</b> or <b>Leave \u00b7 update WMS</b> on the Misplaced page, the relocation tasks appear here as a worklist for WMS.</p></div>`;return;}
   const openT=tasks.filter(t=>!t.done),doneT=tasks.filter(t=>t.done);
   const bay=x=>`<div style="white-space:nowrap"><b>${x.loc}</b> &times;${x.qty}</div>`;
@@ -2417,6 +2423,8 @@ function uncountedByProduct(){   // product -> how many of its locations are sti
 function renderIssue(kind,viewId){
   const host=document.getElementById(viewId);
   let items=issueItems(kind);
+  const _q=up((document.getElementById('searchBox')||{}).value||'');
+  if(_q)items=items.filter(it=>up(it.loc).includes(_q)||up(it.product).includes(_q)||up(it.desc||'').includes(_q));
   const isRe=(kind==='Re-Count');
   const sc=rcSort.col, dir=rcSort.dir==='asc'?1:-1;
   items=items.slice().sort((a,b)=>{let va=rcVal(a,sc),vb=rcVal(b,sc);
@@ -2870,6 +2878,11 @@ function init(){
   document.getElementById('searchBox').addEventListener('input',()=>{
     if(AREAS.includes(currentView))renderCountView(currentView);
     else if(currentView==='allnumbers')renderAllNumbers();
+    else if(currentView==='adjust')renderIssue('Adjust','view-adjust');
+    else if(currentView==='recount')renderIssue('Re-Count','view-recount');
+    else if(currentView==='misplaced')renderMisplaced();
+    else if(currentView==='movnput')renderMovePutaway();
+    else if(currentView==='unmatched')renderUnmatched();
     else if(currentView==='assign'){if(!asgBusy)renderAssign();}});
   const fb=document.getElementById('findBox');
   fb.addEventListener('keydown',e=>{if(e.key==='Enter'){findLocation(fb.value);fb.value='';}});
