@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21i</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21l</span></p>
     </div>
   </main>
 
@@ -2267,16 +2267,19 @@ function renderMovePutaway(){
   const host=document.getElementById('view-movnput');
   const items=misplacedItems();
   const tasks=items.filter(e=>{const d=mpDec(e.product);return d&&(d.action==='move'||d.action==='transfer');}).map(e=>{const d=mpDec(e.product);const c=COST_MAP[up(e.product)];
-    return {product:e.product,desc:e.desc,qty:e.matched,action:d.action,done:!!d.done,
-      from:d.action==='move'?e.overs.map(x=>x.loc).join(', '):e.shorts.map(x=>x.loc).join(', '),
-      to:d.action==='move'?e.shorts.map(x=>x.loc).join(', '):e.overs.map(x=>x.loc).join(', '),
+    const _mk=x=>({loc:x.loc,qty:x.qty,count:x.count,wms:x.wms});
+    const fromD=(d.action==='move'?e.overs:e.shorts).map(_mk);
+    const toD=(d.action==='move'?e.shorts:e.overs).map(_mk);
+    return {product:e.product,desc:e.desc,qty:e.matched,action:d.action,done:!!d.done,fromD,toD,
+      from:fromD.map(x=>x.loc).join(', '),to:toD.map(x=>x.loc).join(', '),
       val:c!=null?e.matched*c:null};});
   if(!tasks.length){host.innerHTML=`<div class="empty-state"><h2>No move / putaway tasks yet</h2><p>When you choose <b>Move</b> or <b>Leave \u00b7 update WMS</b> on the Misplaced page, the relocation tasks appear here as a worklist for WMS.</p></div>`;return;}
   const openT=tasks.filter(t=>!t.done),doneT=tasks.filter(t=>t.done);
+  const bay=x=>`<div style="white-space:nowrap"><b>${x.loc}</b> &times;${x.qty} <span style="color:var(--muted)">(${x.count}/${x.wms})</span></div>`;
   const row=t=>`<tr class="${t.done?'mv-done':''}"><td style="text-align:center"><input type="checkbox" class="mv-chk" data-p="${up(t.product)}" ${t.done?'checked':''}></td>
     <td><span class="tag ${t.action==='move'?'move':'check'}">${t.action==='move'?'Putaway (physical)':'WMS system move'}</span></td>
     <td class="mono">${t.product}</td><td>${t.desc||''}</td><td class="num">${t.qty}</td>
-    <td class="mono">${t.from}</td><td style="text-align:center">\u2794</td><td class="mono">${t.to}</td>
+    <td class="mono" style="font-size:11px">${t.fromD.map(bay).join('')}</td><td style="text-align:center">\u2794</td><td class="mono" style="font-size:11px">${t.toD.map(bay).join('')}</td>
     <td class="num">${t.val!=null?gbp(t.val):'\u2014'}</td></tr>`;
   host.innerHTML=`
     <div class="card" style="border-left:3px solid var(--orange)"><div class="cb" style="padding:11px 15px;font-size:12.5px;line-height:1.55">
@@ -2288,16 +2291,17 @@ function renderMovePutaway(){
       <div class="kpi hl"><div class="lab">Done</div><div class="val" style="color:#1f9d55">${doneT.length}</div></div>
     </section>
     <div class="toolbar" style="margin:0 0 12px"><span class="pill">${openT.length} outstanding</span><div style="margin-left:auto"></div><button class="btn orange" id="mvPrint">Print worksheet</button></div>
-    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">tick as completed in WMS</span></div>
-    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From</th><th></th><th>To</th><th class="num">Value</th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
+    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">each bay shows × quantity to move and (found / WMS) · tick as completed</span></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From · &times;qty (found/WMS)</th><th></th><th>To · &times;qty (found/WMS)</th><th class="num">Value</th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
   host.querySelectorAll('.mv-chk').forEach(cb=>cb.onchange=()=>{mpToggleDone(cb.dataset.p);renderMovePutaway();});
   host.querySelector('#mvPrint').onclick=()=>printMovePutaway(tasks);
 }
 function printMovePutaway(tasks){
-  const body=tasks.map(t=>`<tr><td>${t.action==='move'?'Putaway':'WMS move'}</td><td style="font-family:monospace">${t.product}</td><td>${t.desc||''}</td><td style="text-align:right">${t.qty}</td><td style="font-family:monospace">${t.from}</td><td style="font-family:monospace">${t.to}</td><td style="width:40px"></td></tr>`).join('');
+  const bayT=x=>x.loc+' \u00d7'+x.qty+' ('+x.count+'/'+x.wms+')';
+  const body=tasks.map(t=>`<tr><td>${t.action==='move'?'Putaway':'WMS move'}</td><td style="font-family:monospace">${t.product}</td><td>${t.desc||''}</td><td style="text-align:right">${t.qty}</td><td style="font-family:monospace;font-size:10px">${t.fromD.map(bayT).join('<br>')}</td><td style="font-family:monospace;font-size:10px">${t.toD.map(bayT).join('<br>')}</td><td style="width:60px"></td></tr>`).join('');
   const html=`<div class="sheet"><div class="sheethdr"><div class="ref">${refBase()}_MovePutaway_1</div><div class="meta">Stock Take ${settings.year}</div></div>
     <div class="sheettitle">MOVE / PUTAWAY WORKLIST</div>
-    <table class="mp" style="font-size:11px"><thead><tr><th>Type</th><th>Product</th><th>Description</th><th style="text-align:right">Qty</th><th>From</th><th>To</th><th>Done</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    <table class="mp" style="font-size:11px"><thead><tr><th>Type</th><th>Product</th><th>Description</th><th style="text-align:right">Qty</th><th>From (&times;qty, found/WMS)</th><th>To (&times;qty, found/WMS)</th><th style="width:60px;white-space:nowrap">Done</th></tr></thead><tbody>${body}</tbody></table></div>`;
   doPrint(html,true);
 }
 function printMisplaced(items){
@@ -2389,6 +2393,7 @@ function issueItems(kind){
 }
 let rcSel=new Set();                                   // Re-Count: rows ticked for the next print wave
 let rcSort={col:'impact',dir:'desc'};
+let rcHideNotReady=false;   // Re-Count page: hide items whose product still has uncounted locations elsewhere (may turn out misplaced)
 let rcPrinted=(function(){try{return new Set(JSON.parse(localStorage.getItem('lecico_rc_printed')||'[]'));}catch(e){return new Set();}})();
 function rcSavePrinted(){try{localStorage.setItem('lecico_rc_printed',JSON.stringify([...rcPrinted]));}catch(e){}}
 function rcK(it){return it.area+'|'+up(it.loc)+'|'+up(it.product);}
@@ -2399,6 +2404,13 @@ function rcVal(it,col){const qv=(it.rec.qty==null||it.rec.qty==='')?null:num(it.
   if(col==='impact'){const iv=(qv!=null&&d!==0)?impactVal(it.product,it.rec,d):0;return iv||0;}
   if(col==='printed')return rcPrinted.has(rcK(it))?1:0;
   return it.loc;}
+let _uncByProd=null,_uncStamp=-1;
+function uncountedByProduct(){   // product -> how many of its locations are still uncounted (spots re-counts that may really be misplaced)
+  if(_uncStamp===countsChangeTick&&_uncByProd)return _uncByProd;
+  const m={};AREAS.forEach(a=>(data[a]||[]).forEach(r=>{const rec=counts[rkey(a,r)]||{};
+    if(rec.qty===''||rec.qty==null||rec.qty===undefined){const p=up(r.product);if(p&&p!=='EMPTY')m[p]=(m[p]||0)+1;}}));
+  _uncByProd=m;_uncStamp=countsChangeTick;return m;
+}
 function renderIssue(kind,viewId){
   const host=document.getElementById(viewId);
   let items=issueItems(kind);
@@ -2407,9 +2419,13 @@ function renderIssue(kind,viewId){
   items=items.slice().sort((a,b)=>{let va=rcVal(a,sc),vb=rcVal(b,sc);
     if(typeof va==='string'){va=va.toUpperCase();vb=String(vb).toUpperCase();return va<vb?-dir:va>vb?dir:0;}
     return (va-vb)*dir;});
+  let nrCount=0;
+  if(isRe){const _unc=uncountedByProduct();items.forEach(it=>{it._notReady=(_unc[up(it.product)]||0)>0;});
+    nrCount=items.filter(it=>it._notReady).length;
+    if(rcHideNotReady)items=items.filter(it=>!it._notReady);}
   let tot=0;items.forEach(it=>{const d=num(it.rec.qty)-it.wms;const iv=d!==0?impactVal(it.product,it.rec,d):null;if(iv!=null)tot+=iv;});
   if(!items.length){
-    if(!isRe){const _mp=misplacedAdjSection();if(_mp){host.innerHTML='<div class="card" style="border-left:3px solid var(--orange)"><div class="cb" style="padding:12px 15px;font-size:12.5px">No count-based adjustments yet — net differences from decided misplaced stock are listed below.</div></div>'+'<div class="toolbar" style="margin:8px 0 12px"><div style="margin-left:auto"></div><button class="btn orange" id="issuePrintMp">Print adjustment report</button></div>'+_mp;var _pb=document.getElementById('issuePrintMp');if(_pb)_pb.onclick=()=>printAdjust([],0);return;}}
+    if(!isRe){const _mp=misplacedAdjSection();if(_mp){host.innerHTML='<div class="card" style="border-left:3px solid var(--orange)"><div class="cb" style="padding:12px 15px;font-size:12.5px">No count-based adjustments yet — net differences from decided misplaced stock are listed below.</div></div>'+'<div class="toolbar" style="margin:8px 0 12px"><div style="margin-left:auto"></div><button class="btn ghost" id="issueXlsxMp">↓ Export to Excel</button><button class="btn orange" id="issuePrintMp">Print adjustment report</button></div>'+_mp;var _pb=document.getElementById('issuePrintMp');if(_pb)_pb.onclick=()=>printAdjust([],0);var _xb=document.getElementById('issueXlsxMp');if(_xb)_xb.onclick=()=>exportAdjustXlsx([]);return;}}
     const any=AREAS.some(a=>(data[a]||[]).length);
     host.innerHTML=`<div class="empty-state"><h2>No ${kind} items</h2><p>${any?'Nothing is currently classed as '+kind+'. As counts come in, matching rows appear here automatically.':'Import your WMS export and enter some counts first.'}</p></div>`;return;}
   const selCount=items.filter(it=>rcSel.has(rcK(it))).length;
@@ -2423,7 +2439,7 @@ function renderIssue(kind,viewId){
     return `<tr class="${sel?'ansel-on':''}">`+
       (isRe?`<td style="text-align:center"><input type="checkbox" class="rcsel" data-k="${k.replace(/"/g,'&quot;')}" ${sel?'checked':''}></td>`:'')+
       `<td><span class="pill">${AREA_LABEL[it.area]}</span></td>
-      <td class="mono">${it.loc}</td><td class="mono">${it.product}</td><td>${it.desc||''}</td>
+      <td class="mono">${it.loc}</td><td class="mono">${it.product}${(isRe&&it._notReady)?' <span class="tag warn" style="font-size:9px;padding:1px 5px" title="Same product still has uncounted locations elsewhere — this short may turn out misplaced once counting is complete. Consider waiting before you re-count / adjust it.">⏳ wait</span>':''}</td><td>${it.desc||''}</td>
       <td class="num">${it.wms}</td>
       <td class="num"><input class="cellinput" type="number" data-k="${it.key}" data-prod="${it.product}" data-wms="${it.wms}" data-loc="${it.loc}" value="${qv}"></td>
       <td class="num ${d===''?'':(d<0?'down':d>0?'up':'')}">${d}</td>
@@ -2440,10 +2456,12 @@ function renderIssue(kind,viewId){
       <div style="margin-left:auto"></div>
       <button class="btn orange" id="rcPrintSel" style="font-weight:700">\ud83d\udda8 Print selected wave</button>
       <button class="btn ghost" id="rcClearPrinted" title="reset the printed marks">Reset printed</button>
+      <label class="switch" style="margin-left:4px" title="Hide re-counts whose product still has uncounted locations elsewhere — they may turn out to be misplaced"><input type="checkbox" id="rcHideNR" ${rcHideNotReady?'checked':''}> ⏳ hide not-fully-counted${nrCount?(' ('+nrCount+')'):''}</label>
     `:`
       <span class="pill">${items.length} ${kind} lines</span>
       <div style="margin-left:auto"></div>
       <button class="btn ghost" id="issueRefresh">Refresh list</button>
+      <button class="btn ghost" id="issueXlsx">↓ Export to Excel</button>
       <button class="btn orange" id="issuePrint">Print adjustment report</button>
     `;
   host.innerHTML=`
@@ -2480,6 +2498,7 @@ function renderIssue(kind,viewId){
     document.getElementById('rcSelClear').onclick=()=>{rcSel.clear();renderIssue(kind,viewId);};
     document.getElementById('rcPrintSel').onclick=()=>{const chosen=items.filter(it=>rcSel.has(rcK(it)));if(!chosen.length){toast('Tick some re-counts first');return;}printReCount(chosen);chosen.forEach(it=>rcPrinted.add(rcK(it)));rcSavePrinted();rcSel.clear();renderIssue(kind,viewId);toast(chosen.length+' re-count'+(chosen.length===1?'':'s')+' printed (wave)');};
     document.getElementById('rcClearPrinted').onclick=()=>{if(confirm('Reset the printed marks for all re-counts?')){rcPrinted.clear();rcSavePrinted();renderIssue(kind,viewId);}};
+    {const _hb=document.getElementById('rcHideNR');if(_hb)_hb.onchange=e=>{rcHideNotReady=e.target.checked;renderIssue(kind,viewId);};}
     // confirm "Move to Adjust" once a re-counted figure is committed (on blur/Enter)
     host.querySelectorAll('#tb_issue input.cellinput').forEach(inp=>inp.addEventListener('change',e=>{
       const k=e.target.dataset.k;const v=e.target.value;if(v==='')return;
@@ -2494,6 +2513,7 @@ function renderIssue(kind,viewId){
   } else {
     host.querySelector('#issueRefresh').onclick=()=>renderIssue(kind,viewId);
     host.querySelector('#issuePrint').onclick=()=>printAdjust(items,tot);
+    {const _xb=host.querySelector('#issueXlsx');if(_xb)_xb.onclick=()=>exportAdjustXlsx(items);}
     const _mp=misplacedAdjSection();if(_mp)host.insertAdjacentHTML('beforeend',_mp);
   }
 }
@@ -2522,6 +2542,22 @@ function misplacedAdjRows(){   // decided misplaced items with a net difference 
     out.push({product:e.product,desc:e.desc||'',locs,net:e.net,val:(c!=null?c*e.net:null)});
   });
   return out;
+}
+function exportAdjustXlsx(items){
+  if(typeof XLSX==='undefined'){toast('Excel export isn\u2019t available');return;}
+  const head=['Area','Location','Product','Description','WMS Qty','Count Qty','Diff','Unit Cost','\u00a3 Impact','Source'];
+  const rows=[head];
+  (items||[]).forEach(it=>{const qv=(it.rec.qty==null||it.rec.qty==='')?'':num(it.rec.qty);const d=qv===''?'':(qv-num(it.wms));
+    const c=unitCost(it.product,it.rec);const iv=(qv!==''&&d!==0)?impactVal(it.product,it.rec,d):'';
+    rows.push([AREA_LABEL[it.area]||it.area,it.loc,it.product,it.desc||'',num(it.wms),qv,d,(c==null?'':c),(iv===''||iv==null?'':Math.round(iv*100)/100),(it.rec&&it.rec.recountDone)?'Re-count confirmed':'First count']);});
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Adjustments');
+  const mp=(typeof misplacedAdjRows==='function')?misplacedAdjRows():[];
+  if(mp.length){const mh=['Product','Description','Locations (count/WMS)','Net','Value','WMS adjustment'];const mrows=[mh];
+    mp.forEach(r=>mrows.push([r.product,r.desc,r.locs,r.net,(r.val==null?'':Math.round(r.val*100)/100),(r.net<0?'Decrease':'Increase')+' WMS by '+Math.abs(r.net)]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(mrows),'Misplaced net');}
+  const fn=refBase()+'_Adjustments_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  try{XLSX.writeFile(wb,fn);toast('Exported '+fn);}catch(e){toast('Could not export: '+e.message);}
 }
 function printAdjust(items,tot){
   const per=30;let html='';
