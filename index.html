@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21m</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21n</span></p>
     </div>
   </main>
 
@@ -2277,10 +2277,11 @@ function renderMovePutaway(){
   const openT=tasks.filter(t=>!t.done),doneT=tasks.filter(t=>t.done);
   const bay=x=>`<div style="white-space:nowrap"><b>${x.loc}</b> &times;${x.qty}</div>`;
   const row=t=>`<tr class="${t.done?'mv-done':''}"><td style="text-align:center"><input type="checkbox" class="mv-chk" data-p="${up(t.product)}" ${t.done?'checked':''}></td>
-    <td><span class="tag ${t.action==='move'?'move':'check'}">${t.action==='move'?'Putaway (physical)':'WMS system move'}</span></td>
+    <td><select class="mv-type cellinput" data-p="${up(t.product)}" style="font-size:11px;padding:3px 6px"><option value="move" ${t.action==='move'?'selected':''}>Putaway (physical)</option><option value="transfer" ${t.action==='transfer'?'selected':''}>WMS system move</option></select></td>
     <td class="mono">${t.product}</td><td>${t.desc||''}</td><td class="num">${t.qty}</td>
     <td class="mono" style="font-size:11px">${t.fromD.map(bay).join('')}</td><td style="text-align:center">\u2794</td><td class="mono" style="font-size:11px">${t.toD.map(bay).join('')}</td>
-    <td class="num">${t.val!=null?gbp(t.val):'\u2014'}</td></tr>`;
+    <td class="num">${t.val!=null?gbp(t.val):'\u2014'}</td>
+    <td style="text-align:center"><button class="btn ghost" data-mvundo="${up(t.product)}" title="Undo \u2014 send this item back to the Misplaced page to decide again" style="white-space:nowrap">\u21a9 Undo</button></td></tr>`;
   host.innerHTML=`
     <div class="card" style="border-left:3px solid var(--orange)"><div class="cb" style="padding:11px 15px;font-size:12.5px;line-height:1.55">
       The relocation worklist for WMS. <b>Putaway (physical)</b> = carry the stock from where it was found to where WMS expects it. <b>WMS system move</b> = leave the stock, update its location in WMS. Tick each off as it's done.
@@ -2291,9 +2292,11 @@ function renderMovePutaway(){
       <div class="kpi hl"><div class="lab">Done</div><div class="val" style="color:#1f9d55">${doneT.length}</div></div>
     </section>
     <div class="toolbar" style="margin:0 0 12px"><span class="pill">${openT.length} outstanding</span><div style="margin-left:auto"></div><button class="btn orange" id="mvPrint">Print worksheet</button></div>
-    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">each bay shows × quantity to move · tick as completed</span></div>
-    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From · &times;qty</th><th></th><th>To · &times;qty</th><th class="num">Value</th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
+    <div class="card"><div class="ch"><h3>Move / Putaway worklist</h3><span class="sub">each bay shows × quantity to move · change Type if you picked the wrong one · Undo sends it back to Misplaced</span></div>
+    <div class="tablewrap"><table><thead><tr><th style="width:34px;text-align:center">Done</th><th>Type</th><th>Product</th><th>Description</th><th class="num">Qty</th><th>From · &times;qty</th><th></th><th>To · &times;qty</th><th class="num">Value</th><th></th></tr></thead><tbody>${openT.map(row).join('')}${doneT.map(row).join('')}</tbody></table></div></div>`;
   host.querySelectorAll('.mv-chk').forEach(cb=>cb.onchange=()=>{mpToggleDone(cb.dataset.p);renderMovePutaway();});
+  host.querySelectorAll('.mv-type').forEach(sel=>sel.onchange=()=>{mpSet(sel.dataset.p,sel.value);renderMovePutaway();toast('Type changed to '+(sel.value==='move'?'Putaway (physical)':'WMS system move'));});
+  host.querySelectorAll('[data-mvundo]').forEach(b=>b.onclick=()=>{if(confirm('Undo this task and send it back to the Misplaced page to decide again?')){mpClear(b.dataset.mvundo);renderMovePutaway();toast('Sent back to Misplaced');}});
   host.querySelector('#mvPrint').onclick=()=>printMovePutaway(tasks);
 }
 function printMovePutaway(tasks){
