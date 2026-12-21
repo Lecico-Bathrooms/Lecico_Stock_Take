@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21t</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21u</span></p>
     </div>
   </main>
 
@@ -1851,7 +1851,7 @@ function asgDetail(key,metric){const out=[];
     const has=(rec.qty!==''&&rec.qty!=null&&rec.qty!==undefined);const c=has?num(rec.qty):null;const diff=has?c-r.wms:null;let inc=false,badge='';
     if(metric==='counted'){inc=has;badge=diff===0?'OK':(diff>0?'+'+diff:''+diff);}
     else if(metric==='out'){inc=!has;badge='To count';}
-    else if(metric==='rc'){inc=note==='Re-Count';badge=(diff>0?'+':'')+diff;}
+    else if(metric==='rc'){inc=note==='Re-Count'&&!(uncountedByProduct()[up(r.product)]>0);badge=(diff>0?'+':'')+diff;}
     else{inc=note==='Adjust';badge=(diff>0?'+':'')+diff;}
     if(inc)out.push({loc:r.loc,product:r.product,desc:r.desc,wms:r.wms,c:(has?c:null),badge});}));
   return out;}
@@ -1964,7 +1964,7 @@ function asgModal(key){const ov=asgEnsureModal();const s=asgBuild()[key];if(!s)r
       '<div class="asg-stats">'+
         '<div class="asg-stat ok" onclick="asgDrill(this.dataset.k,\'counted\')" data-k="'+asgE(key)+'"><span class="asg-go">›</span><div class="asg-v">'+s.counted+'</div><div class="asg-l">Counted</div></div>'+
         '<div class="asg-stat" onclick="asgDrill(this.dataset.k,\'out\')" data-k="'+asgE(key)+'"><span class="asg-go">›</span><div class="asg-v">'+left+'</div><div class="asg-l">Outstanding</div></div>'+
-        '<div class="asg-stat warn" onclick="asgDrill(this.dataset.k,\'rc\')" data-k="'+asgE(key)+'"><span class="asg-go">›</span><div class="asg-v">'+s.recount+'</div><div class="asg-l">Re-counts</div></div>'+
+        '<div class="asg-stat warn" onclick="asgDrill(this.dataset.k,\'rc\')" data-k="'+asgE(key)+'"><span class="asg-go">›</span><div class="asg-v">'+(s.recountReady!=null?s.recountReady:s.recount)+'</div><div class="asg-l">Re-counts</div></div>'+
         '<div class="asg-stat" onclick="asgDrill(this.dataset.k,\'adj\')" data-k="'+asgE(key)+'"><span class="asg-go">›</span><div class="asg-v">'+s.adjust+'</div><div class="asg-l">Adjustments</div></div>'+
       '</div></div>';
   ov.classList.add('show');}
@@ -2762,7 +2762,7 @@ function attachSort(table){
 function attachSortAll(){document.querySelectorAll('.view.active table').forEach(attachSort);}
 function myRecountAisles(){const team=counterName(false);return new Set(Object.keys(rcAssign).filter(k=>admin||rcAssign[k]===team));}
 function myRecountRows(){const mine=myRecountAisles();const out=[];if(!mine.size)return out;
-  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{if(!mine.has(aisleKey(r)))return;const rec=counts[rkey(area,r)]||{};if(noteFor(area,r.wms,rec,r.product)==='Re-Count')out.push({area,r});}));
+  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{if(!mine.has(aisleKey(r)))return;const rec=counts[rkey(area,r)]||{};if(noteFor(area,r.wms,rec,r.product)==='Re-Count'&&!(uncountedByProduct()[up(r.product)]>0))out.push({area,r});}));
   return out;}
 function renderMyRecount(){
   const host=document.getElementById('view-myrecount');const team=counterName(false);const rows=myRecountRows();
