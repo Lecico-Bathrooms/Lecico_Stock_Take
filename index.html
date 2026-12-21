@@ -670,7 +670,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21q</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-21r</span></p>
     </div>
   </main>
 
@@ -1246,6 +1246,7 @@ function renderCountView(area){
   document.getElementById('ar_cancel_'+area).onclick=()=>{addPanel.style.display='none';};
   wireScan(document.getElementById('ar_prod_'+area));   // scan a barcode -> product code
   prodAC(document.getElementById('ar_prod_'+area));
+  document.getElementById('ar_prod_'+area).addEventListener('input',()=>autoDesc(document.getElementById('ar_prod_'+area).value,document.getElementById('ar_desc_'+area),null));
   kpadField(document.getElementById('ar_cnt_'+area),'Count quantity','');
   document.getElementById('ar_confirm_'+area).onclick=()=>{
     const loc=up(document.getElementById('ar_loc_'+area).value);
@@ -1342,6 +1343,7 @@ function drawRows(area,rows,showOE){
         const tag=tr.querySelector('.emptytag');
         if(em&&!tag){const loccell=tr.querySelector('td');if(loccell){const sp=document.createElement('span');sp.className='emptytag';sp.textContent='EMPTY';loccell.appendChild(document.createTextNode(' '));loccell.appendChild(sp);}}
         else if(!em&&tag){tag.remove();}
+        autoDesc(e.target.value,tr.querySelector('input[data-f="desc"]'),r);
       }
       else if(f==='desc'){r.desc=e.target.value;}
       else if(f==='wms'){r.wms=num(e.target.value);}
@@ -1430,6 +1432,9 @@ function confirmReloc(){
 /* ===== add another product found in this same location ===== */
 let extraCtx=null;
 function eanLookup(v){const d=String(v==null?'':v).trim();if(!d)return null;const digits=d.replace(/\D/g,'');if(digits.length>=6 && EAN_MAP[digits])return EAN_MAP[digits];return EAN_MAP[d]||null;}
+function autoDesc(code,descInput,rowObj){   // fill the description automatically from the product catalogue when a known code is entered (only if desc is blank)
+  const c=up(code);if(!c||c==='EMPTY')return false;const d=PROD_CATALOG[c];
+  if(d&&descInput&&!String(descInput.value||'').trim()){descInput.value=d;if(rowObj)rowObj.desc=d;return true;}return false;}
 function prodAC(inp){
   if(!inp||inp._acWired)return; inp._acWired=true; let box=null, codes=null;
   function close(){if(box){box.remove();box=null;}}
@@ -1463,6 +1468,7 @@ function openExtra(area,id){
   kpadField(document.getElementById('extraQty'),'How many found here?',r.loc);
   wireScan(document.getElementById('extraProd'), ()=>{try{document.getElementById('extraQty').focus();}catch(e){}});   // scan a barcode -> product code
   prodAC(document.getElementById('extraProd'));
+  document.getElementById('extraProd').oninput=()=>autoDesc(document.getElementById('extraProd').value,document.getElementById('extraDesc'),null);
   document.getElementById('extraModal').style.display='flex';   // no auto-focus: keyboard only when they tap a field
 }
 function closeExtra(){extraCtx=null;const m=document.getElementById('extraModal');if(m)m.style.display='none';}
@@ -2363,7 +2369,7 @@ function renderUnmatched(){
   host.querySelectorAll('#tb_um input').forEach(inp=>inp.addEventListener('input',e=>{
     const a=e.target.dataset.a,id=e.target.dataset.id,f=e.target.dataset.f;const r=findRow(a,id);if(!r)return;const key=rkey(a,r);
     if(f==='qty'){counts[key]=counts[key]||{};counts[key].qty=e.target.value;pushCount(a,r.loc,r.product,e.target.value);}
-    else if(f==='product'){const _ean=eanLookup(e.target.value); if(_ean)e.target.value=_ean; r.product=up(e.target.value)||'Empty';}
+    else if(f==='product'){const _ean=eanLookup(e.target.value); if(_ean)e.target.value=_ean; r.product=up(e.target.value)||'Empty'; autoDesc(e.target.value,e.target.closest('tr').querySelector('input[data-f="desc"]'),r);}
     else if(f==='desc'){r.desc=e.target.value;}
     save();
     const tr=e.target.closest('tr');const rec=counts[key]||{};const wms=num(r.wms);
