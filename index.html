@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22o</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22p</span></p>
     </div>
   </main>
 
@@ -2904,7 +2904,7 @@ const anSgnN=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+(n>0?'+':'')+anFN(
 const anEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function anRows(){const out=[];AREAS.forEach(a=>(data[a]||[]).forEach(r=>{const rec=counts[rkey(a,r)]||{};if(rec.qty===''||rec.qty==null||rec.qty===undefined)return;const wms=num(r.wms),cnt=num(rec.qty),diff=cnt-wms,cost=unitCost(r.product,rec)||0;out.push({area:a,aLabel:AREA_LABEL[a]||a,loc:r.loc,prod:up(r.product),desc:r.desc||'',wms:wms,cnt:cnt,diff:diff,cost:cost,impact:Math.round(diff*cost*100)/100,note:noteFor(a,wms,rec,r.product)});}));return out;}
 let anTab='summary';
-const AN_TABS=[['summary','Summary'],['variance','Variance & \u00a3'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['sup','Suppliers'],['prepost','Pre vs Post']];
+const AN_TABS=[['summary','Summary'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['sup','Suppliers'],['prepost','Pre vs Post']];
 function anGo(tab){anTab=tab;renderAnalysis();}
 function anDrill(title,sub,rows){let ov=document.getElementById('anOv');if(!ov){ov=document.createElement('div');ov.id='anOv';ov.className='asg-ov';ov.innerHTML='<div class="asg-modal" style="max-width:1060px;width:100%" id="anOvBox"></div>';document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('show');});}
   rows=(rows||[]).slice().sort((a,b)=>Math.abs(b.impact)-Math.abs(a.impact));
@@ -2947,7 +2947,7 @@ function anSummary(b,R){
   var pct=bookVal?net/bookVal*100:0;
   b.innerHTML='<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+
    anKpi('Stock value (book)',anFG(bookVal),anFN(R.reduce(function(s,r){return s+r.wms;},0))+' units \u00b7 '+anFN(R.length)+' locations','prepost','hl')+
-   anKpi('Net variance',anSgnG(net),(pct>=0?'+':'')+pct.toFixed(2)+'% of value','variance')+
+   anKpi('Net variance',anSgnG(net),(pct>=0?'+':'')+pct.toFixed(2)+'% of value','top')+
    anKpi('Line accuracy',acc+'%',anFN(matched)+' / '+anFN(R.length)+' matched','accuracy')+
    anKpi('Gross movement',anFG(gross),'total \u00a3 adjusted','top')+
    anKpi('Stock misplaced',anFG(relocated),'right stock, wrong bay','misplaced')+
