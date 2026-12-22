@@ -672,7 +672,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22c</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22d</span></p>
     </div>
   </main>
 
@@ -1734,6 +1734,12 @@ function drawBoxes(){
 
 /* ================= ALL NUMBERS ================= */
 let anSel=new Set();                 // All Numbers: lines ticked for audit
+let anSort={col:null,dir:'asc'};     // All Numbers: persistent sort (survives live-sync re-renders)
+function anVal(r,col){const qv=(r.qty==null||r.qty==='')?null:num(r.qty);const d=qv==null?null:qv-num(r.wms);
+  if(col==='area')return AREA_LABEL[r.area]||r.area; if(col==='loc')return r.loc; if(col==='product')return r.product; if(col==='desc')return r.desc||'';
+  if(col==='wms')return num(r.wms); if(col==='count')return qv==null?-1e9:qv; if(col==='diff')return d==null?0:d;
+  if(col==='impact'){const iv=(qv!=null&&d!==0)?impactVal(r.product,{cost:r.cost},d):0;return iv||0;}
+  if(col==='note')return r.note||''; return r.loc;}
 function anKey(r){return r.area+'|'+up(r.loc)+'|'+up(r.product);}
 function renderAllNumbers(){
   const host=document.getElementById('view-allnumbers');
@@ -1743,6 +1749,7 @@ function renderAllNumbers(){
     const rec=counts[rkey(area,r)]||{};const note=noteFor(area,r.wms,rec,r.product);
     all.push({area,loc:r.loc,product:r.product,desc:r.desc,wms:r.wms,qty:rec.qty,cost:rec.cost,note});}));
   if(q)all=all.filter(r=>up(r.loc).includes(q)||up(r.product).includes(q)||up(r.desc).includes(q)||up(r.area).includes(q));
+  if(anSort.col){const sc=anSort.col,dir=anSort.dir==='asc'?1:-1;all=all.slice().sort((a,b)=>{let va=anVal(a,sc),vb=anVal(b,sc);if(typeof va==='string'){va=va.toUpperCase();vb=String(vb).toUpperCase();return va<vb?-dir:va>vb?dir:0;}return ((va||0)-(vb||0))*dir;});}
   if(!all.length){host.innerHTML=`<div class="empty-state"><h2>Nothing to reconcile yet</h2><p>Import your WMS export first.</p></div>`;return;}
   let totVar=0;all.forEach(r=>{if(r.qty!==''&&r.qty!=null){const d=num(r.qty)-r.wms;const iv=d!==0?impactVal(r.product,{cost:r.cost},d):null;if(iv!=null)totVar+=iv;}});
   const esc=x=>String(x==null?'':x).replace(/"/g,'&quot;');
@@ -1754,6 +1761,8 @@ function renderAllNumbers(){
     const impact=iv==null?'':`<span class="${iv<0?'down':'up'}">${iv<0?'-':''}${gbp(iv)}</span>`;
     const k=anKey(r);
     return `<tr class="${anSel.has(k)?'ansel-on':''}"><td style="text-align:center"><input type="checkbox" class="ansel" data-k="${esc(k)}" ${anSel.has(k)?'checked':''}></td><td><span class="pill">${AREA_LABEL[r.area]}</span></td><td class="mono">${r.loc}</td><td class="mono">${r.product}</td><td>${r.desc||''}</td><td class="num">${r.wms}</td><td class="num">${(r.qty===''||r.qty==null)?'':r.qty}</td><td class="num ${diff<0?'down':diff>0?'up':''}">${diff}</td><td class="num">${impact}</td><td><span class="tag ${tagClass(r.note)}">${r.note}</span></td></tr>`;}).join('');
+  const _arr=c=>anSort.col===c?(anSort.dir==='asc'?' \u25B2':' \u25BC'):'';
+  const _th=(c,label,cls)=>`<th class="sortable${cls?' '+cls:''}" data-sort="${c}" style="cursor:pointer;white-space:nowrap" title="Click to sort">${label}${_arr(c)}</th>`;
   host.innerHTML=`
     <section class="kpis" style="grid-template-columns:repeat(4,1fr)">
       <div class="kpi"><div class="lab">Total lines</div><div class="val">${all.length}</div></div>
@@ -1770,12 +1779,13 @@ function renderAllNumbers(){
         <button class="btn" id="anExportSel" style="font-weight:700">⬇ Export selected to Excel</button>
         <button class="btn ghost" id="anExport">Export all (CSV)</button>
       </div>
-    <div class="tablewrap"><table><thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="anAll" ${allChecked?'checked':''} title="Select / deselect all shown"></th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="num">WMS</th><th class="num">Count</th><th class="num">Diff</th><th class="num">£ Impact</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+    <div class="tablewrap"><table><thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="anAll" ${allChecked?'checked':''} title="Select / deselect all shown"></th>${_th('area','Area')}${_th('loc','Loc')}${_th('product','Product')}${_th('desc','Description')}${_th('wms','WMS','num')}${_th('count','Count','num')}${_th('diff','Diff','num')}${_th('impact','\u00a3 Impact','num')}${_th('note','Note')}</tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
   const upd=()=>{const n=all.filter(r=>anSel.has(anKey(r))).length;const el=document.getElementById('anSelCount');if(el)el.textContent=n+' selected';const h=document.getElementById('anAll');if(h)h.checked=(all.length>0&&n===all.length);};
   host.querySelectorAll('.ansel').forEach(cb=>cb.onchange=()=>{const k=cb.dataset.k;if(cb.checked)anSel.add(k);else anSel.delete(k);cb.closest('tr').classList.toggle('ansel-on',cb.checked);upd();});
   const head=document.getElementById('anAll');if(head)head.onchange=()=>{if(head.checked)all.forEach(r=>anSel.add(anKey(r)));else all.forEach(r=>anSel.delete(anKey(r)));renderAllNumbers();};
   document.getElementById('anSelAll').onclick=()=>{all.forEach(r=>anSel.add(anKey(r)));renderAllNumbers();};
   document.getElementById('anSelClear').onclick=()=>{all.forEach(r=>anSel.delete(anKey(r)));renderAllNumbers();};
+  host.querySelectorAll('th.sortable').forEach(h=>h.onclick=()=>{const cc=h.dataset.sort;if(anSort.col===cc)anSort.dir=(anSort.dir==='asc'?'desc':'asc');else{anSort.col=cc;anSort.dir=(cc==='area'||cc==='loc'||cc==='product'||cc==='desc'||cc==='note')?'asc':'desc';}renderAllNumbers();});
   document.getElementById('anExport').onclick=exportCountsCSV;
   document.getElementById('anExportSel').onclick=()=>exportAuditSelection(all);
 }
