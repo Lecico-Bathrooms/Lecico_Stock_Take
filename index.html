@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22m</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22n</span></p>
     </div>
   </main>
 
@@ -3048,17 +3048,36 @@ function anProduct(b,R){
   anBarChart('anc_prod',t15.map(function(p){return p.prod;}),t15.map(function(p){return p.gross;}),t15.map(function(){return '#22406e';}),'money',function(i){var pr=t15[i].prod;anDrill(pr+' \u2014 all bays','',R.filter(function(r){return r.prod===pr;}));});
 }
 function anTop(b,R){
-  var over=R.filter(function(r){return r.impact>0;}).sort(function(a,b){return b.impact-a.impact;}).slice(0,15);
-  var short=R.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,15);
-  b.innerHTML='<div class="mapgrid" style="grid-template-columns:1fr 1fr;gap:16px">'+
-   anCard('Top 15 surpluses','click a bar to drill the product')+anChartBox('anc_over')+'</div></div>'+
-   anCard('Top 15 shortages','click a bar to drill the product')+anChartBox('anc_short')+'</div></div></div>'+
-   anCard('Biggest line movements','click any row')+'<div class="tablewrap"><table><thead><tr><th>\u00a3 Impact</th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="num">WMS</th><th class="num">Count</th><th>Note</th></tr></thead><tbody>'+
-   R.slice().sort(function(a,b){return Math.abs(b.impact)-Math.abs(a.impact);}).slice(0,50).map(function(r){return '<tr class="clk" style="cursor:pointer" data-prod="'+anEsc(r.prod)+'"><td class="num">'+anSgnG(r.impact)+'</td><td>'+anEsc(r.aLabel)+'</td><td class="mono">'+anEsc(r.loc)+'</td><td class="mono">'+anEsc(r.prod)+'</td><td>'+anEsc(r.desc)+'</td><td class="num">'+anFN(r.wms)+'</td><td class="num">'+anFN(r.cnt)+'</td><td><span class="tag '+tagClass(r.note)+'">'+anEsc(r.note)+'</span></td></tr>';}).join('')+'</tbody></table></div></div></div>';
+  var o={};R.forEach(function(r){var p=o[r.prod]||(o[r.prod]={prod:r.prod,desc:r.desc,over:0,short:0,net:0,gross:0,lines:0});if(r.impact>0)p.over+=r.impact;else if(r.impact<0)p.short+=r.impact;p.net+=r.impact;p.gross+=Math.abs(r.impact);if(r.impact!==0)p.lines++;});
+  var all=Object.values(o).filter(function(p){return p.gross>0;});
+  var totOver=all.reduce(function(s,p){return s+p.over;},0);
+  var totShort=all.reduce(function(s,p){return s+p.short;},0);
+  var net=totOver+totShort, gross=all.reduce(function(s,p){return s+p.gross;},0);
+  var cancelled=gross?Math.round((1-Math.abs(net)/gross)*1000)/10:0;
+  all.sort(function(a,b){return b.gross-a.gross;});
+  var t15=all.slice(0,15);
+  b.innerHTML='<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">Each product\u2019s surplus (found over) and shortage (found short) shown together. Where the green and red bars are a similar size, the movement <b>nets off</b> \u2014 the same stock, just counted in a different bay. The slim gap left over is the real variance.</div></div>'+
+   '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
+   '<div class="kpi" style="cursor:pointer" onclick="anDrill(\'All surpluses\',\'found over WMS\',(window.__Rtop||[]).filter(function(r){return r.impact>0;}))"><div class="lab">Total surplus</div><div class="val up">'+anFG(totOver)+'</div><div class="delta" style="color:var(--orange);font-weight:700">view \u203a</div></div>'+
+   '<div class="kpi" style="cursor:pointer" onclick="anDrill(\'All shortages\',\'found short of WMS\',(window.__Rtop||[]).filter(function(r){return r.impact<0;}))"><div class="lab">Total shortage</div><div class="val down">'+anFG(totShort)+'</div><div class="delta" style="color:var(--orange);font-weight:700">view \u203a</div></div>'+
+   anKpi('Nets to',anSgnG(net),'what\u2019s left after cancelling',null)+
+   anKpi('Cancels out',cancelled+'%','of gross movement offsets',null)+'</div>'+
+   anCard('Top 15 products \u2014 surplus vs shortage','click either bar to drill the product\u2019s bays')+anChartBox('anc_div')+'</div></div>'+
+   anCard('Product net-off table','click a row to see every bay for that product')+'<div class="tablewrap"><table><thead><tr><th>Product</th><th>Description</th><th class="num">Surplus \u00a3</th><th class="num">Shortage \u00a3</th><th class="num">Nets to</th><th class="num">Offset %</th></tr></thead><tbody>'+
+   all.slice(0,120).map(function(p){var off=p.gross?Math.round((1-Math.abs(p.net)/p.gross)*100):0;return '<tr class="clk" style="cursor:pointer" data-prod="'+anEsc(p.prod)+'"><td class="mono">'+anEsc(p.prod)+'</td><td>'+anEsc(p.desc)+'</td><td class="num up">'+anFG(p.over)+'</td><td class="num down">'+anFG(p.short)+'</td><td class="num">'+anSgnG(p.net)+'</td><td class="num">'+off+'%</td></tr>';}).join('')+'</tbody></table></div></div></div>';
   window.__Rtop=R;
   b.querySelectorAll('[data-prod]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));};});
-  anBarChart('anc_over',over.map(function(r){return r.prod;}),over.map(function(r){return r.impact;}),over.map(function(){return '#1f9d55';}),'money',function(i){var p=over[i].prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));});
-  anBarChart('anc_short',short.map(function(r){return r.prod;}),short.map(function(r){return Math.abs(r.impact);}),short.map(function(){return '#d6455d';}),'money',function(i){var p=short[i].prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));});
+  function drillProd(idx){var p=t15[idx].prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));}
+  mkChart('anc_div','bar',{labels:t15.map(function(p){return p.prod;}),datasets:[
+     {label:'Surplus (found over)',data:t15.map(function(p){return Math.round(p.over);}),backgroundColor:'#1f9d55',borderRadius:5,borderSkipped:false,maxBarThickness:46,stack:'s'},
+     {label:'Shortage (found short)',data:t15.map(function(p){return Math.round(p.short);}),backgroundColor:'#d6455d',borderRadius:5,borderSkipped:false,maxBarThickness:46,stack:'s'}
+   ]},
+   {plugins:{legend:{position:'top',labels:{usePointStyle:true,font:{size:11.5},padding:14}},
+     tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+anFG(c.raw);},afterBody:function(items){var i=items[0].dataIndex;return 'Nets to '+ (t15[i].net>0?'+':'') + '\u00a3'+Math.round(t15[i].net).toLocaleString();}}}},
+    onClick:function(e,els){if(els.length)drillProd(els[0].index);},
+    onHover:function(e,els){e.native.target.style.cursor=els.length?'pointer':'default';},
+    scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:10},color:'#5a6577',maxRotation:60,minRotation:45}},
+      y:{stacked:true,grid:{color:'#eef1f6'},ticks:{font:{size:11},color:'#8089a0',callback:function(v){return (v<0?'-':'')+'\u00a3'+Math.abs(v>=1000||v<=-1000?v/1000:v)+(Math.abs(v)>=1000?'k':'');}}}}});
 }
 function anAge(b,R){
   var pm=preMeta();var o={};AN_AGE_ORDER.forEach(function(k){o[k]={band:k,lines:0,match:0,net:0,gross:0};});
