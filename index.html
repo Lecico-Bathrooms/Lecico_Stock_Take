@@ -683,7 +683,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22k</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22l</span></p>
     </div>
   </main>
 
@@ -2641,7 +2641,7 @@ function _xlStyleSheet(ws,doneL,lastL,diffL,cfCol){
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:lastCol}};
   // Done column: ready for Excel's native checkboxes. Row turns green when the box is checked (TRUE) — or if you type a tick.
   try{ws.getCell(doneL+'1').note='To get tick boxes: select the Done cells below, then Insert \u25b8 Checkbox. A checked row turns green automatically.';}catch(e){}
-  for(let r=2;r<=last;r++){ws.getCell(doneL+r).alignment={horizontal:'center',vertical:'middle'};}
+  for(let r=2;r<=last;r++){const dc=ws.getCell(doneL+r);dc.value=null;dc.alignment={horizontal:'center',vertical:'middle'};}   // truly blank so Excel's Insert ▸ Checkbox works
   if(last>=2)ws.addConditionalFormatting({ref:'A2:'+lastL+last,rules:[{type:'expression',priority:1,formulae:['OR($'+cfCol+'2=TRUE,$'+cfCol+'2="\u2713")'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFCDEBD6'}}}}]});
   // colour the difference column red (minus) / green (plus)
   if(diffL){for(let r=2;r<=last;r++){const cell=ws.getCell(diffL+r);const v=cell.value;cell.alignment={horizontal:'center',vertical:'middle'};if(typeof v==='number'&&v!==0)cell.font={bold:true,color:{argb:v<0?'FFC0392B':'FF1E8449'}};}}
