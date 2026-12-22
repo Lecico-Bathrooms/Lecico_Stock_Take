@@ -410,7 +410,9 @@
 .asg-rcn{background:#f3a847;color:#fff;border-radius:9px;padding:1px 7px;font-size:10px;font-weight:800}
 .asg-rclab{font-size:10px;font-weight:800;color:#b3600c;text-transform:uppercase;letter-spacing:.4px;margin:2px 0;display:flex;align-items:center;gap:5px}
 .asg-rcbody{display:flex;flex-direction:column;gap:6px;border-top:1px dashed #ead9c0;margin-top:11px;padding-top:9px}
-.asg-rcbar{position:relative;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:10px;border:1px solid #f0d49a;background:#fff7ec;cursor:grab;user-select:none;touch-action:none}
+.asg-rcbar{position:relative;overflow:hidden;display:flex;align-items:center;height:34px;border-radius:10px;border:1px solid #f0d49a;background:#fff7ec;cursor:grab;user-select:none;touch-action:none}
+.asg-rcfill{position:absolute;left:0;top:0;bottom:0;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#a9e4bb,#55bd78);transition:width .5s cubic-bezier(.33,.9,.3,1)}
+.asg-rcbc{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;padding:0 10px}
 .asg-rck{font-weight:800;color:#8a5208;font-size:12px}
 .asg-rcsub{font-size:10.5px;color:#b3600c}
 .asg-rcrm{margin-left:auto;color:#c98a2e;font-weight:800;cursor:pointer;font-size:13px;padding:0 2px}
@@ -670,7 +672,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22a</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22b</span></p>
     </div>
   </main>
 
@@ -1841,10 +1843,11 @@ function asgColor(name){const t=asgTeams().find(x=>x.name===name);return t?t.col
 function asgMix(a,b,t){t=Math.max(0,Math.min(1,t));const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('');}
 function asgFill(p){return 'linear-gradient(90deg,'+asgMix('#f4a63c','#17a34a',p/100)+','+asgMix('#ffd36b','#2fcf6f',p/100)+')';}
 function asgBuild(){const m={};
-  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{const k=aisleKey(r);const e=m[k]||(m[k]={key:k,areas:{},total:0,counted:0,recount:0,recountReady:0,adjust:0,empty:0});
+  AREAS.forEach(area=>(data[area]||[]).forEach(r=>{const k=aisleKey(r);const e=m[k]||(m[k]={key:k,areas:{},total:0,counted:0,recount:0,recountReady:0,recountDone:0,adjust:0,empty:0});
     e.areas[area]=(e.areas[area]||0)+1;e.total++;const rec=counts[rkey(area,r)]||{};const note=noteFor(area,r.wms,rec,r.product);
     const has=(rec.qty!==''&&rec.qty!=null&&rec.qty!==undefined);if(has)e.counted++;
-    if(note==='Re-Count'){e.recount++;if(!(uncountedByProduct()[up(r.product)]>0))e.recountReady++;}else if(note==='Adjust')e.adjust++;else if(note==='Empty'||note==='Confirmed Empty')e.empty++;}));
+    if(note==='Re-Count'){e.recount++;if(!(uncountedByProduct()[up(r.product)]>0))e.recountReady++;}else if(note==='Adjust')e.adjust++;else if(note==='Empty'||note==='Confirmed Empty')e.empty++;
+    if(rec.recountDone)e.recountDone++;}));
   Object.values(m).forEach(e=>{e.primary=Object.keys(e.areas).sort((a,b)=>e.areas[b]-e.areas[a])[0];e.areaLabel=Object.keys(e.areas).map(a=>AREA_LABEL[a]).join(' · ');e.pct=e.total?Math.round(e.counted/e.total*100):0;});
   return m;}
 function asgDetail(key,metric){const out=[];
@@ -1859,7 +1862,10 @@ function asgDetail(key,metric){const out=[];
 function asgChip(e){return '<span class="asg-chip" data-key="'+asgE(e.key)+'"><span class="asg-h">⠿</span>'+asgE(e.key)+'<span class="asg-n">'+e.total+'</span></span>';}
 function asgBar(e){const p=e.pct;return '<div class="asg-barchip" data-key="'+asgE(e.key)+'" title="'+e.counted+' of '+e.total+' counted"><div class="asg-fill" style="width:'+p+'%;background:'+asgFill(p)+'"></div><div class="asg-bc"><span class="asg-bk">'+asgE(e.key)+'</span><span class="asg-bsub">'+e.counted+'/'+e.total+'</span><span class="asg-bp">'+p+'%</span><span class="asg-brm" data-rm="'+asgE(e.key)+'">✕</span></div></div>';}
 function asgRcChip(e){return '<span class="asg-rcchip" data-rckey="'+asgE(e.key)+'"><span class="asg-h" style="color:#e0b877">\u21bb</span>'+asgE(e.key)+'<span class="asg-rcn">'+(e.recountReady!=null?e.recountReady:e.recount)+'</span></span>';}
-function asgRcBar(e){return '<div class="asg-rcbar" data-rckey="'+asgE(e.key)+'"><span class="asg-h" style="color:#e0b877">\u21bb</span><span class="asg-rck">'+asgE(e.key)+'</span><span class="asg-rcsub">'+e.recount+' to re-count</span><span class="asg-rcrm" data-rcrm="'+asgE(e.key)+'">\u2715</span></div>';}
+function asgRcBar(e){var done=e.recountDone||0,todo=e.recount||0,tot=done+todo,pct=tot?Math.round(done/tot*100):0;
+  return '<div class="asg-rcbar" data-rckey="'+asgE(e.key)+'" title="'+done+' of '+tot+' re-counted">'+
+    '<div class="asg-rcfill" style="width:'+pct+'%"></div>'+
+    '<div class="asg-rcbc"><span class="asg-h" style="color:#b3600c">\u21bb</span><span class="asg-rck">'+asgE(e.key)+'</span><span class="asg-rcsub">'+(tot?done+'/'+tot+' re-counted':e.recount+' to re-count')+'</span><span class="asg-rcrm" data-rcrm="'+asgE(e.key)+'">\u2715</span></div></div>';}
 function renderAssign(){
   const host=document.getElementById('view-assign');
   if(teams&&teams.length){let _oh=false;const _tn=asgTeams().map(t=>t.name);   // any aisle pinned to a team that no longer exists -> back to the pool
@@ -3188,6 +3194,7 @@ function applyPulled(list){
     }
     if(!syncedKeys[en.key]){syncedKeys[en.key]=true;confirmedNow.push(en.key);}   // it's on the sheet -> synced
     const k=rkey(area,r);const cur=(counts[k]&&counts[k].qty);
+    if(en.counter&&/^RC✓/.test(en.counter)){counts[k]=counts[k]||{};if(!counts[k].recountDone){counts[k].recountDone=true;counts[k].by=en.counter;changed=true;}}   // a phone re-count must register even if the figure matches the current count
     if(String(cur==null?'':cur)===String(en.qty))return;
     const a=document.activeElement;                       // don't overwrite the box being typed in right now
     if(a&&a.dataset&&a.dataset.f==='qty'&&a.dataset.id===r.id)return;
