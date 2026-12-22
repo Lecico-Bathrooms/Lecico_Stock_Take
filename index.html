@@ -683,7 +683,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22i</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22j</span></p>
     </div>
   </main>
 
@@ -2638,9 +2638,10 @@ function _xlStyleSheet(ws,doneL,lastL,diffL){
   for(let r=1;r<=last;r++){const row=ws.getRow(r);if(r>1)row.height=18;for(let cc=1;cc<=lastCol;cc++){const cell=row.getCell(cc);cell.border={top:thin,left:thin,bottom:thin,right:thin};if(r>1&&!cell.alignment)cell.alignment={vertical:'middle'};}}
   ws.views=[{state:'frozen',ySplit:1}];
   ws.autoFilter={from:{row:1,column:1},to:{row:1,column:lastCol}};
-  // tick dropdown on the Done column + green row when ticked
-  for(let r=2;r<=last;r++){const dc=ws.getCell(doneL+r);dc.dataValidation={type:'list',allowBlank:true,formulae:['"\u2713"']};dc.alignment={horizontal:'center',vertical:'middle'};dc.font={bold:true,color:{argb:'FF1E8449'},size:13};}
-  if(last>=2)ws.addConditionalFormatting({ref:'A2:'+lastL+last,rules:[{type:'expression',formulae:['$'+doneL+'2="\u2713"'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFCDEBD6'}}}}]});
+  // Done column: ready for Excel's native checkboxes. Row turns green when the box is checked (TRUE) — or if you type a tick.
+  try{ws.getCell(doneL+'1').note='To get tick boxes: select the Done cells below, then Insert \u25b8 Checkbox. A checked row turns green automatically.';}catch(e){}
+  for(let r=2;r<=last;r++){ws.getCell(doneL+r).alignment={horizontal:'center',vertical:'middle'};}
+  if(last>=2)ws.addConditionalFormatting({ref:'A2:'+lastL+last,rules:[{type:'expression',priority:1,formulae:['OR($'+doneL+'2=TRUE,$'+doneL+'2="\u2713")'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFCDEBD6'}}}}]});
   // colour the difference column red (minus) / green (plus)
   if(diffL){for(let r=2;r<=last;r++){const cell=ws.getCell(diffL+r);const v=cell.value;cell.alignment={horizontal:'center',vertical:'middle'};if(typeof v==='number'&&v!==0)cell.font={bold:true,color:{argb:v<0?'FFC0392B':'FF1E8449'}};}}
 }
