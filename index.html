@@ -683,7 +683,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22j</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22k</span></p>
     </div>
   </main>
 
@@ -2629,7 +2629,8 @@ function exportAdjustXlsx(items){
   const fn=refBase()+'_Adjustments_'+new Date().toISOString().slice(0,10)+'.xlsx';
   try{XLSX.writeFile(wb,fn);toast('Exported '+fn);}catch(e){toast('Could not export: '+e.message);}
 }
-function _xlStyleSheet(ws,doneL,lastL,diffL){
+function _xlStyleSheet(ws,doneL,lastL,diffL,cfCol){
+  cfCol=cfCol||doneL;
   const NAVY='FF16294D',LINE='FFD9DEE8';
   const H=ws.getRow(1);H.height=30;
   H.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'},size:11};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
@@ -2641,7 +2642,7 @@ function _xlStyleSheet(ws,doneL,lastL,diffL){
   // Done column: ready for Excel's native checkboxes. Row turns green when the box is checked (TRUE) — or if you type a tick.
   try{ws.getCell(doneL+'1').note='To get tick boxes: select the Done cells below, then Insert \u25b8 Checkbox. A checked row turns green automatically.';}catch(e){}
   for(let r=2;r<=last;r++){ws.getCell(doneL+r).alignment={horizontal:'center',vertical:'middle'};}
-  if(last>=2)ws.addConditionalFormatting({ref:'A2:'+lastL+last,rules:[{type:'expression',priority:1,formulae:['OR($'+doneL+'2=TRUE,$'+doneL+'2="\u2713")'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFCDEBD6'}}}}]});
+  if(last>=2)ws.addConditionalFormatting({ref:'A2:'+lastL+last,rules:[{type:'expression',priority:1,formulae:['OR($'+cfCol+'2=TRUE,$'+cfCol+'2="\u2713")'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFCDEBD6'}}}}]});
   // colour the difference column red (minus) / green (plus)
   if(diffL){for(let r=2;r<=last;r++){const cell=ws.getCell(diffL+r);const v=cell.value;cell.alignment={horizontal:'center',vertical:'middle'};if(typeof v==='number'&&v!==0)cell.font={bold:true,color:{argb:v<0?'FFC0392B':'FF1E8449'}};}}
 }
@@ -2659,15 +2660,21 @@ async function exportAdjustXlsxStyled(items){
     const mpItems=(typeof misplacedItems==='function')?misplacedItems():[];
     const ws2=wb.addWorksheet('Misplaced (by location)');
     ws2.columns=[{header:'Done',key:'done',width:8},{header:'Product',key:'product',width:17},{header:'Description',key:'desc',width:32},{header:'Location',key:'loc',width:13},{header:'Count',key:'count',width:9},{header:'WMS',key:'wms',width:9},{header:'Diff',key:'diff',width:9},{header:'Short/Over',key:'so',width:11},{header:'Decision',key:'dec',width:24},{header:'Net WMS adjustment',key:'net',width:22}];
-    let any=false;
+    let any=false; const grpFirst=[];
     mpItems.forEach(e=>{const d=mpDec(e.product);if(!d||e.net===0)return;any=true;
       const all=e.shorts.map(x=>({loc:x.loc,count:x.count,wms:x.wms,d:-x.qty})).concat(e.overs.map(x=>({loc:x.loc,count:x.count,wms:x.wms,d:x.qty})));
       all.sort((a,b)=>a.loc<b.loc?-1:1);
       const dec=(typeof MP_LABEL!=='undefined'&&MP_LABEL[d.action])?MP_LABEL[d.action]:d.action;
       const netTxt=(e.net<0?'Reduce WMS by '+(-e.net):'Increase WMS by '+e.net);
-      all.forEach((x,i)=>{ws2.addRow({done:'',product:(i===0?e.product:''),desc:(i===0?(e.desc||''):''),loc:x.loc,count:x.count,wms:x.wms,diff:x.d,so:(x.d<0?'short':'over'),dec:(i===0?dec:''),net:(i===0?netTxt:'')});});
+      const gf=ws2.rowCount+1;   // first data row for this product group
+      all.forEach((x,i)=>{const row=ws2.addRow({done:'',product:(i===0?e.product:''),desc:(i===0?(e.desc||''):''),loc:x.loc,count:x.count,wms:x.wms,diff:x.d,so:(x.d<0?'short':'over'),dec:(i===0?dec:''),net:(i===0?netTxt:'')});grpFirst[row.number]=gf;});
     });
-    if(any)_xlStyleSheet(ws2,'A','J','G'); else wb.removeWorksheet(ws2.id);
+    if(any){
+      _xlStyleSheet(ws2,'A','J','G','K');   // CF greens a row when its product's helper (col K) is ticked
+      for(let r=2;r<=ws2.rowCount;r++){ws2.getCell('K'+r).value={formula:'$A$'+(grpFirst[r]||r)};}   // each bay points at its product's first-row checkbox
+      ws2.getColumn(11).hidden=true;
+      try{ws2.getCell('A1').note='Tick a product\u2019s FIRST row (the one with the product name) to turn ALL its bays green. Select the Done cells, then Insert \u25b8 Checkbox.';}catch(e){}
+    } else wb.removeWorksheet(ws2.id);
     const buf=await wb.xlsx.writeBuffer();
     const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const fn=refBase()+'_Adjustments_'+new Date().toISOString().slice(0,10)+'.xlsx';
