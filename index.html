@@ -672,7 +672,7 @@ tr.mv-done td{opacity:.55}tr.mv-done .mono{text-decoration:line-through}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22b</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22c</span></p>
     </div>
   </main>
 
@@ -1178,6 +1178,7 @@ function areaRowsFiltered(area){
 function renderCountView(area){
   const _wy=(window.pageYOffset||(document.scrollingElement||document.documentElement).scrollTop||0);   // keep scroll across in-view re-renders (delete / add / found / refresh); deliberate nav still tops afterwards
   const _mn=document.querySelector('.main');const _my=_mn?_mn.scrollTop:0;   // also preserve the .main scroll container
+  const _cv_tw=(document.getElementById('view-'+area)||{}).querySelector?document.getElementById('view-'+area).querySelector('.tablewrap'):null;const _cv_tY=_cv_tw?_cv_tw.scrollTop:0;   // preserve the table's own inner scroll
   const host=document.getElementById('view-'+area);
   const rows=data[area]||[];
   if(!rows.length){host.innerHTML=`<div class="empty-state"><h2>No ${AREA_LABEL[area]} data yet</h2><p>Import your WMS export from the Overview to populate this view.</p></div>`;return;}
@@ -1277,8 +1278,8 @@ function renderCountView(area){
     else{ setTimeout(()=>{rfb.classList.remove('spin');renderCountView(area);toast('Refreshed');},150); } };
   const hd=document.getElementById('hideDone_'+area),oi=document.getElementById('onlyIssues_'+area);
   hd.onchange=oi.onchange=()=>drawRows(area,areaRowsFiltered(area),showOE);
-  try{const _m2=document.querySelector('.main');if(_m2)_m2.scrollTop=_my;}catch(e){}try{window.scrollTo(0,_wy);}catch(e){}try{(document.scrollingElement||document.documentElement).scrollTop=_wy;}catch(e){}
-  try{requestAnimationFrame(function(){if(currentView!==area)return;try{const _m3=document.querySelector('.main');if(_m3)_m3.scrollTop=_my;}catch(e){}try{window.scrollTo(0,_wy);}catch(e){}});}catch(e){}
+  try{const _nt=document.getElementById('view-'+area);const _nt2=_nt?_nt.querySelector('.tablewrap'):null;if(_nt2&&_cv_tY)_nt2.scrollTop=_cv_tY;}catch(e){}try{const _m2=document.querySelector('.main');if(_m2)_m2.scrollTop=_my;}catch(e){}try{window.scrollTo(0,_wy);}catch(e){}try{(document.scrollingElement||document.documentElement).scrollTop=_wy;}catch(e){}
+  try{requestAnimationFrame(function(){if(currentView!==area)return;try{const _nt3=document.getElementById('view-'+area);const _nt4=_nt3?_nt3.querySelector('.tablewrap'):null;if(_nt4&&_cv_tY)_nt4.scrollTop=_cv_tY;}catch(e){}try{const _m3=document.querySelector('.main');if(_m3)_m3.scrollTop=_my;}catch(e){}try{window.scrollTo(0,_wy);}catch(e){}});}catch(e){}
 }
 function drawRows(area,rows,showOE){
   const hideDone=document.getElementById('hideDone_'+area)?.checked;
@@ -3158,6 +3159,7 @@ function rerenderCurrent(){                       // re-render the open page WIT
   const se=document.scrollingElement||document.documentElement;
   const wy=(window.pageYOffset||se.scrollTop||0);          // the page scrolls on the window, not .main
   const m=document.querySelector('.main'); const y=m?m.scrollTop:0; const v=currentView;
+  const _ve=document.getElementById('view-'+v); const _tw=_ve?_ve.querySelector('.tablewrap'):null; const _tY=_tw?_tw.scrollTop:0;   // the long tables scroll INSIDE .tablewrap (max-height:66vh)
   if(AREAS.includes(v))renderCountView(v);
   else if(v==='overview')renderOverview();
   else if(v==='misplaced')renderMisplaced();
@@ -3169,9 +3171,10 @@ function rerenderCurrent(){                       // re-render the open page WIT
   else if(v==='teams')drawTeams();
   else if(v==='assign'){if(!asgBusy)renderAssign();}
   const m2=document.querySelector('.main'); if(m2)m2.scrollTop=y;
+  { const _ve2=document.getElementById('view-'+v); const _tw2=_ve2?_ve2.querySelector('.tablewrap'):null; if(_tw2&&_tY)_tw2.scrollTop=_tY; }
   attachSortAll();
   try{window.scrollTo(0,wy);}catch(e){} try{se.scrollTop=wy;}catch(e){}    // restore the real (window) scroll position
-  try{requestAnimationFrame(function(){if(currentView!==v)return;try{const mm=document.querySelector('.main');if(mm)mm.scrollTop=y;}catch(e){}try{window.scrollTo(0,wy);}catch(e){}try{se.scrollTop=wy;}catch(e){}});}catch(e){}   // re-apply after layout settles (big tables reflow and clamp scroll to 0)
+  try{requestAnimationFrame(function(){if(currentView!==v)return;try{const _ve3=document.getElementById('view-'+v);const _tw3=_ve3?_ve3.querySelector('.tablewrap'):null;if(_tw3&&_tY)_tw3.scrollTop=_tY;}catch(e){}try{const mm=document.querySelector('.main');if(mm)mm.scrollTop=y;}catch(e){}try{window.scrollTo(0,wy);}catch(e){}try{se.scrollTop=wy;}catch(e){}});}catch(e){}   // re-apply after layout settles (big tables reflow and clamp scroll to 0)
 }
 function applyPulled(list){
   let changed=false;const confirmedNow=[];const present={};
