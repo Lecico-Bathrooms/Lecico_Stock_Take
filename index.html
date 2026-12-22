@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22n</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22o</span></p>
     </div>
   </main>
 
@@ -2904,7 +2904,7 @@ const anSgnN=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+(n>0?'+':'')+anFN(
 const anEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function anRows(){const out=[];AREAS.forEach(a=>(data[a]||[]).forEach(r=>{const rec=counts[rkey(a,r)]||{};if(rec.qty===''||rec.qty==null||rec.qty===undefined)return;const wms=num(r.wms),cnt=num(rec.qty),diff=cnt-wms,cost=unitCost(r.product,rec)||0;out.push({area:a,aLabel:AREA_LABEL[a]||a,loc:r.loc,prod:up(r.product),desc:r.desc||'',wms:wms,cnt:cnt,diff:diff,cost:cost,impact:Math.round(diff*cost*100)/100,note:noteFor(a,wms,rec,r.product)});}));return out;}
 let anTab='summary';
-const AN_TABS=[['summary','Summary'],['variance','Variance & \u00a3'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['age','Stock age'],['sup','Suppliers'],['op','Operator audit'],['prepost','Pre vs Post']];
+const AN_TABS=[['summary','Summary'],['variance','Variance & \u00a3'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['sup','Suppliers'],['prepost','Pre vs Post']];
 function anGo(tab){anTab=tab;renderAnalysis();}
 function anDrill(title,sub,rows){let ov=document.getElementById('anOv');if(!ov){ov=document.createElement('div');ov.id='anOv';ov.className='asg-ov';ov.innerHTML='<div class="asg-modal" style="max-width:1060px;width:100%" id="anOvBox"></div>';document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('show');});}
   rows=(rows||[]).slice().sort((a,b)=>Math.abs(b.impact)-Math.abs(a.impact));
@@ -2928,10 +2928,10 @@ function anDoughnut(id,labels,values,colors,onIdx){mkChart(id,'doughnut',{labels
 function renderAnalysis(){
   const host=document.getElementById('view-analysis');if(!host)return;
   const subnav=AN_TABS.map(function(t){return '<button class="btn '+(anTab===t[0]?'':'ghost')+'" data-antab="'+t[0]+'" style="margin:0 6px 6px 0;font-size:12px">'+t[1]+'</button>';}).join('');
-  host.innerHTML='<div class="card" style="border-left:3px solid var(--orange)"><div class="cb" style="padding:10px 14px;font-size:12.5px">A full audit of the completed stock take \u2014 computed live from this dashboard\u2019s data. <b>Everything is clickable</b>: KPI cards jump to detail, chart bars and table rows open the lines behind them.</div></div><div style="margin-bottom:12px">'+subnav+'</div><div id="anBody"></div>';
+  host.innerHTML='<div style="margin-bottom:12px">'+subnav+'</div><div id="anBody"></div>';
   host.querySelectorAll('[data-antab]').forEach(function(b){b.onclick=function(){anGo(b.dataset.antab);};});
   const R=anRows();
-  const fn={summary:anSummary,variance:anVariance,accuracy:anAccuracy,misplaced:anMisplaced,area:anArea,product:anProduct,top:anTop,age:anAge,sup:anSup,op:anOp,prepost:anPrePost}[anTab]||anSummary;
+  const fn={summary:anSummary,variance:anVariance,accuracy:anAccuracy,misplaced:anMisplaced,area:anArea,product:anProduct,top:anTop,sup:anSup,prepost:anPrePost}[anTab]||anSummary;
   fn(document.getElementById('anBody'),R);
 }
 function anReconcile(R){var mp={};R.forEach(function(r){if(r.note!=='Misplaced')return;var m=mp[r.prod]||(mp[r.prod]={prod:r.prod,desc:r.desc,short:0,over:0,shortv:0,overv:0});if(r.diff<0){m.short+=-r.diff;m.shortv+=-r.impact;}else{m.over+=r.diff;m.overv+=r.impact;}});var list=Object.values(mp);var matched=0;list.forEach(function(m){m.matchedv=Math.min(m.shortv,m.overv);m.netu=m.over-m.short;m.netv=Math.round((m.overv-m.shortv)*100)/100;matched+=m.matchedv;});list.sort(function(a,b){return b.matchedv-a.matchedv;});return {list:list,matched:matched};}
@@ -3019,15 +3019,20 @@ function anMisplaced(b,R){
   anDoughnut('anc_misp',baList.map(function(a){return a.a;}),baList.map(function(a){return a.gross;}),['#5b43c7','#8b76e0','#b3a4ee','#d9d0f7','#efeafc'],function(i){var a=baList[i].a;anDrill(a+' misplaced','',mp.filter(function(r){return r.aLabel===a;}));});
 }
 function anArea(b,R){
-  var ba=anByArea(R).sort(function(a,b){return Math.abs(b.net)-Math.abs(a.net);});
-  b.innerHTML=anCard('Net \u00a3 by area','click a bar to drill')+anChartBox('anc_areanet')+'</div></div>'+
+  var ba=anByArea(R).sort(function(a,b){return a.net-b.net;});
+  b.innerHTML=anCard('Net \u00a3 by area','bars left = found short, right = found over \u00b7 click to drill')+'<div style="position:relative;height:'+(70+ba.length*54)+'px"><canvas id="anc_areanet"></canvas></div></div></div>'+
    '<div class="mapgrid" style="grid-template-columns:1fr 1fr;gap:16px">'+anCard('Units: WMS vs counted')+anChartBox('anc_areau')+'</div></div>'+
    anCard('Gross movement by area')+anChartBox('anc_areag')+'</div></div></div>'+
    anCard('Area breakdown','click a row to drill')+'<table><thead><tr><th>Area</th><th class="num">Lines</th><th class="num">Accuracy</th><th class="num">WMS units</th><th class="num">Counted</th><th class="num">Net \u00a3</th><th class="num">Gross \u00a3</th></tr></thead><tbody>'+
    ba.map(function(a){return '<tr class="clk" style="cursor:pointer" data-area="'+a.area+'"><td>'+anEsc(a.aLabel)+'</td><td class="num">'+anFN(a.lines)+'</td><td class="num">'+a.acc+'%</td><td class="num">'+anFN(a.uw)+'</td><td class="num">'+anFN(a.uc)+'</td><td class="num">'+anSgnG(a.net)+'</td><td class="num">'+anFG(a.gross)+'</td></tr>';}).join('')+'</tbody></table></div></div>';
   window.__Rarea=R;
   b.querySelectorAll('[data-area]').forEach(function(tr){tr.onclick=function(){var a=tr.dataset.area;anDrill(AREA_LABEL[a]+' lines','',R.filter(function(r){return r.area===a;}));};});
-  anBarChart('anc_areanet',ba.map(function(a){return a.aLabel;}),ba.map(function(a){return a.net;}),ba.map(function(a){return a.net<0?'#d6455d':'#1f9d55';}),'money',function(i){var a=ba[i].area;anDrill(AREA_LABEL[a]+' lines','',R.filter(function(r){return r.area===a;}));});
+  mkChart('anc_areanet','bar',{labels:ba.map(function(a){return a.aLabel;}),datasets:[{data:ba.map(function(a){return Math.round(a.net);}),backgroundColor:ba.map(function(a){return a.net<0?'#d6455d':'#1f9d55';}),borderRadius:6,borderSkipped:false,maxBarThickness:40}]},
+   {indexAxis:'y',layout:{padding:{right:16}},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return (c.raw>0?'+':'')+anFG(c.raw)+' net';}}}},
+    onClick:function(e,els){if(els.length){var a=ba[els[0].index].area;anDrill(AREA_LABEL[a]+' lines','',R.filter(function(r){return r.area===a;}));}},
+    onHover:function(e,els){e.native.target.style.cursor=els.length?'pointer':'default';},
+    scales:{x:{grid:{color:function(c){return c.tick.value===0?'#9aa5b8':'#eef1f6';},lineWidth:function(c){return c.tick.value===0?2:1;}},ticks:{font:{size:11},color:'#8089a0',callback:function(v){return (v<0?'-':v>0?'+':'')+'\u00a3'+Math.abs(Math.abs(v)>=1000?v/1000:v)+(Math.abs(v)>=1000?'k':'');}}},y:{grid:{display:false},ticks:{font:{size:12,weight:'600'},color:'#22406e'}}}});
   var baU=anByArea(R);
   mkChart('anc_areau','bar',{labels:baU.map(function(a){return a.aLabel;}),datasets:[{label:'WMS',data:baU.map(function(a){return a.uw;}),backgroundColor:'#22406e',borderRadius:6,maxBarThickness:40},{label:'Counted',data:baU.map(function(a){return a.uc;}),backgroundColor:'#F5A200',borderRadius:6,maxBarThickness:40}]},{plugins:{legend:{position:'bottom',labels:{usePointStyle:true,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{grid:{color:AN_GRID},ticks:{callback:function(v){return v>=1000?(v/1000)+'k':v;}}}}});
   anBarChart('anc_areag',baU.map(function(a){return a.aLabel;}),baU.map(function(a){return a.gross;}),baU.map(function(){return '#5b43c7';}),'money',function(i){var a=baU[i].area;anDrill(AREA_LABEL[a]+' lines','',R.filter(function(r){return r.area===a;}));});
@@ -3145,7 +3150,7 @@ function anPrePost(b,R){
    anKpi('Unit change',anSgnN(postCnt-postWms),'counted \u2212 WMS',null)+'</div>'+
    '<div class="mapgrid" style="grid-template-columns:1fr 1fr;gap:16px">'+
    anCard('Units \u2014 WMS vs counted')+anChartBox('anc_ppu')+'</div></div>'+
-   anCard('Value \u2014 book vs counted')+anChartBox('anc_ppv')+'</div></div></div>'+
+   anCard('Value bridge: book \u2192 count','how surpluses and shortages move the book to the counted value \u00b7 click a step')+anChartBox('anc_ppbridge')+'</div></div></div>'+
    anCard('Coverage')+'<table><thead><tr><th>Measure</th><th class="num">Value</th></tr></thead><tbody>'+
    '<tr><td>Products in pre-count book</td><td class="num">'+anFN(Object.keys(preProds).length)+'</td></tr>'+
    '<tr class="clk" style="cursor:pointer" data-only="post"><td>Counted but not in book</td><td class="num">'+anFN(onlyPost.length)+'</td></tr>'+
@@ -3155,7 +3160,17 @@ function anPrePost(b,R){
   window.__Rpp=R;
   var op=b.querySelector('[data-only="post"]');if(op)op.onclick=function(){anDrill('Counted but not in pre-count book','',R.filter(function(r){return !preProds[r.prod];}));};
   mkChart('anc_ppu','bar',{labels:['WMS','Counted'],datasets:[{data:[postWms,postCnt],backgroundColor:['#22406e','#F5A200'],borderRadius:8,maxBarThickness:90}]},{plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return anFN(c.raw)+' units';}}}},scales:{x:{grid:{display:false}},y:{grid:{color:AN_GRID},ticks:{callback:function(v){return v>=1000?(v/1000)+'k':v;}}}}});
-  mkChart('anc_ppv','bar',{labels:['Book','Counted'],datasets:[{data:[bookVal,countVal],backgroundColor:['#22406e','#1f9d55'],borderRadius:8,maxBarThickness:90}]},{plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return anFG(c.raw);}}}},scales:{x:{grid:{display:false}},y:{grid:{color:AN_GRID},ticks:{callback:function(v){return '\u00a3'+(Math.abs(v)>=1000?(v/1000)+'k':v);}}}}});
+  var surplus=R.filter(function(r){return r.impact>0;}).reduce(function(s,r){return s+r.impact;},0);
+  var shortage=R.filter(function(r){return r.impact<0;}).reduce(function(s,r){return s+r.impact;},0);
+  var afterOver=bookVal+surplus;
+  var bridgeRaw=[bookVal,surplus,shortage,countVal];
+  mkChart('anc_ppbridge','bar',{labels:['Book value','+ Surpluses','\u2212 Shortages','Counted value'],datasets:[{
+     data:[[0,bookVal],[bookVal,afterOver],[afterOver,countVal],[0,countVal]],
+     backgroundColor:['#22406e','#1f9d55','#d6455d','#F5A200'],borderRadius:5,borderSkipped:false,maxBarThickness:70}]},
+   {plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){var v=bridgeRaw[c.dataIndex];return (c.dataIndex===1?'+':c.dataIndex===2?'':'')+anFG(v);}}}},
+    onClick:function(e,els){if(!els.length)return;var i=els[0].index;if(i===1)anDrill('All surpluses','found over WMS',R.filter(function(r){return r.impact>0;}));else if(i===2)anDrill('All shortages','found short of WMS',R.filter(function(r){return r.impact<0;}));},
+    onHover:function(e,els){e.native.target.style.cursor=(els.length&&(els[0].index===1||els[0].index===2))?'pointer':'default';},
+    scales:{x:{grid:{display:false},ticks:{font:{size:11},color:'#5a6577'}},y:{grid:{color:AN_GRID},ticks:{font:{size:11},color:'#8089a0',callback:function(v){return '\u00a3'+(Math.abs(v)>=1000?(v/1000)+'k':v);}}}}});
 }
 function goView(v){
 
