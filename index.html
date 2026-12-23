@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23b</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23c</span></p>
     </div>
   </main>
 
@@ -3069,6 +3069,13 @@ function anTopLines(b,R){
    anKpi('Adjusted in (+)',anSgnG(adj.filter(function(r){return r.impact>0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine surplus adjustments',null)+
    anKpi('Adjusted out (\u2212)',anSgnG(adj.filter(function(r){return r.impact<0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine shortfall adjustments',null)+
    anKpi('Net adjustment',anSgnG(netAll),'excluding misplaced',null)+'</div>'+
+   (function(){var allImp=R.reduce(function(s,r){return s+r.impact;},0);var misp=allImp-netAll;return '<div class="card" style="border-left:4px solid #5b43c7"><div class="cb" style="font-size:12.5px;padding:12px 15px;line-height:1.65">'+
+     '<b>Why this differs from the Net Variance on the header.</b> They count different things.<br>'+
+     '\u2022 <b>Net adjustment</b> ('+anSgnG(netAll)+') is only the stock we genuinely wrote <b>in or out</b> \u2014 misplaced stock is left out.<br>'+
+     '\u2022 <b>Net variance</b> ('+anSgnG(allImp)+') is <b>every</b> line, misplaced included.<br>'+
+     'The difference is the <b>misplaced residual</b> ('+anSgnG(misp)+'): misplaced stock should cancel out (right stock, wrong bay) but never does so perfectly, because the quantity found over in one bay rarely exactly matches the quantity found short in another. That leftover is real \u2014 usually a product counted over somewhere with no matching shortfall recorded.'+
+     '<div style="margin-top:9px;padding:8px 11px;background:#f4f2fc;border-radius:8px;font-size:12px;color:#3a2f63"><b>Net variance ='+'</b> Net adjustment ('+anSgnG(netAll)+') + Misplaced residual ('+anSgnG(misp)+') = <b>'+anSgnG(allImp)+'</b></div>'+
+     '</div></div>';})()+
    anLineTable('Top 10 highest-value adjustments in (+)','stock written in \u00b7 click a row to drill',pluses,1)+
    anLineTable('Top 10 highest-value adjustments out (\u2212)','stock written out \u00b7 click a row to drill',minuses,-1);
   window.__Rtl=R;
