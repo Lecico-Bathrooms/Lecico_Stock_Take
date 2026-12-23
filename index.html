@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-22p</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23a</span></p>
     </div>
   </main>
 
@@ -2904,7 +2904,7 @@ const anSgnN=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+(n>0?'+':'')+anFN(
 const anEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function anRows(){const out=[];AREAS.forEach(a=>(data[a]||[]).forEach(r=>{const rec=counts[rkey(a,r)]||{};if(rec.qty===''||rec.qty==null||rec.qty===undefined)return;const wms=num(r.wms),cnt=num(rec.qty),diff=cnt-wms,cost=unitCost(r.product,rec)||0;out.push({area:a,aLabel:AREA_LABEL[a]||a,loc:r.loc,prod:up(r.product),desc:r.desc||'',wms:wms,cnt:cnt,diff:diff,cost:cost,impact:Math.round(diff*cost*100)/100,note:noteFor(a,wms,rec,r.product)});}));return out;}
 let anTab='summary';
-const AN_TABS=[['summary','Summary'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['sup','Suppliers'],['prepost','Pre vs Post']];
+const AN_TABS=[['summary','Summary'],['lines','Top +/\u2212 lines'],['accuracy','Accuracy'],['misplaced','Misplaced'],['area','By area'],['product','By product'],['top','Top movers'],['sup','Suppliers'],['prepost','Pre vs Post']];
 function anGo(tab){anTab=tab;renderAnalysis();}
 function anDrill(title,sub,rows){let ov=document.getElementById('anOv');if(!ov){ov=document.createElement('div');ov.id='anOv';ov.className='asg-ov';ov.innerHTML='<div class="asg-modal" style="max-width:1060px;width:100%" id="anOvBox"></div>';document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('show');});}
   rows=(rows||[]).slice().sort((a,b)=>Math.abs(b.impact)-Math.abs(a.impact));
@@ -2931,7 +2931,7 @@ function renderAnalysis(){
   host.innerHTML='<div style="margin-bottom:12px">'+subnav+'</div><div id="anBody"></div>';
   host.querySelectorAll('[data-antab]').forEach(function(b){b.onclick=function(){anGo(b.dataset.antab);};});
   const R=anRows();
-  const fn={summary:anSummary,variance:anVariance,accuracy:anAccuracy,misplaced:anMisplaced,area:anArea,product:anProduct,top:anTop,sup:anSup,prepost:anPrePost}[anTab]||anSummary;
+  const fn={summary:anSummary,lines:anTopLines,variance:anVariance,accuracy:anAccuracy,misplaced:anMisplaced,area:anArea,product:anProduct,top:anTop,sup:anSup,prepost:anPrePost}[anTab]||anSummary;
   fn(document.getElementById('anBody'),R);
 }
 function anReconcile(R){var mp={};R.forEach(function(r){if(r.note!=='Misplaced')return;var m=mp[r.prod]||(mp[r.prod]={prod:r.prod,desc:r.desc,short:0,over:0,shortv:0,overv:0});if(r.diff<0){m.short+=-r.diff;m.shortv+=-r.impact;}else{m.over+=r.diff;m.overv+=r.impact;}});var list=Object.values(mp);var matched=0;list.forEach(function(m){m.matchedv=Math.min(m.shortv,m.overv);m.netu=m.over-m.short;m.netv=Math.round((m.overv-m.shortv)*100)/100;matched+=m.matchedv;});list.sort(function(a,b){return b.matchedv-a.matchedv;});return {list:list,matched:matched};}
@@ -3051,6 +3051,26 @@ function anProduct(b,R){
   draw('');document.getElementById('anProdSearch').oninput=function(){draw(this.value);};
   var t15=bp.slice(0,15);
   anBarChart('anc_prod',t15.map(function(p){return p.prod;}),t15.map(function(p){return p.gross;}),t15.map(function(){return '#22406e';}),'money',function(i){var pr=t15[i].prod;anDrill(pr+' \u2014 all bays','',R.filter(function(r){return r.prod===pr;}));});
+}
+function anLineTable(title,sub,rows,sign){
+  var h=anCard(title,sub)+'<div class="tablewrap"><table><thead><tr><th class="num">#</th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="num">WMS</th><th class="num">Count</th><th class="num">Diff</th><th class="num">\u00a3 Value</th><th>Reason</th></tr></thead><tbody>';
+  rows.forEach(function(r,i){h+='<tr class="clk" style="cursor:pointer" data-prod="'+anEsc(r.prod)+'"><td class="num">'+(i+1)+'</td><td>'+anEsc(r.aLabel)+'</td><td class="mono">'+anEsc(r.loc)+'</td><td class="mono">'+anEsc(r.prod)+'</td><td>'+anEsc(r.desc)+'</td><td class="num">'+anFN(r.wms)+'</td><td class="num">'+anFN(r.cnt)+'</td><td class="num">'+anSgnN(r.diff)+'</td><td class="num"><b>'+anSgnG(r.impact)+'</b></td><td><span class="tag '+tagClass(r.note)+'">'+anEsc(r.note)+'</span></td></tr>';});
+  if(!rows.length)h+='<tr><td colspan="10" style="text-align:center;color:#8089a0;padding:14px">None</td></tr>';
+  return h+'</tbody></table></div></div></div>';
+}
+function anTopLines(b,R){
+  var pluses=R.filter(function(r){return r.impact>0;}).sort(function(a,b){return b.impact-a.impact;}).slice(0,10);
+  var minuses=R.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,10);
+  var pSum=pluses.reduce(function(s,r){return s+r.impact;},0), mSum=minuses.reduce(function(s,r){return s+r.impact;},0);
+  b.innerHTML='<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The ten highest-value individual lines on each side \u2014 the single bay/product corrections that moved the most money. Includes every adjustment: count corrections, re-count confirmations and misplaced-stock fixes. Click any row to see every bay for that product.</div></div>'+
+   '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+
+   anKpi('Top 10 surplus value',anSgnG(pSum),'highest + lines',null)+
+   anKpi('Top 10 shortfall value',anSgnG(mSum),'highest \u2212 lines',null)+
+   anKpi('Combined top-20 net',anSgnG(pSum+mSum),'these 20 lines',null)+'</div>'+
+   anLineTable('Top 10 highest-value surpluses (+)','found more than WMS \u00b7 click a row to drill',pluses,1)+
+   anLineTable('Top 10 highest-value shortfalls (\u2212)','found less than WMS \u00b7 click a row to drill',minuses,-1);
+  window.__Rtl=R;
+  b.querySelectorAll('[data-prod]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));};});
 }
 function anTop(b,R){
   var o={};R.forEach(function(r){var p=o[r.prod]||(o[r.prod]={prod:r.prod,desc:r.desc,over:0,short:0,net:0,gross:0,lines:0});if(r.impact>0)p.over+=r.impact;else if(r.impact<0)p.short+=r.impact;p.net+=r.impact;p.gross+=Math.abs(r.impact);if(r.impact!==0)p.lines++;});
