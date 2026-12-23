@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23c</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23d</span></p>
     </div>
   </main>
 
@@ -2720,21 +2720,21 @@ function renderOverview(){
   const any=AREAS.some(a=>data[a]&&data[a].length);
   const strip=document.getElementById('kpiStrip');
   if(!any){strip.innerHTML='';['chStatus','chArea','chProgress'].forEach(id=>{if(charts[id]){charts[id].destroy();delete charts[id];}});return;}
-  let tot=0,counted=0,recount=0,adjust=0,varv=0,empty=0;
+  let tot=0,counted=0,recount=0,adjust=0,varv=0,adjustv=0,empty=0;
   const perArea={};
   AREAS.forEach(area=>{perArea[area]={tot:0,counted:0};
     (data[area]||[]).forEach(r=>{tot++;perArea[area].tot++;
       const rec=counts[rkey(area,r)]||{};const note=noteFor(area,r.wms,rec,r.product);
       if(rec.qty!==''&&rec.qty!=null&&rec.qty!==undefined){counted++;perArea[area].counted++;}
       if(note==='Re-Count')recount++;if(note==='Adjust')adjust++;if(note==='Empty')empty++;
-      if(rec.qty!==''&&rec.qty!=null){const d=num(rec.qty)-r.wms;const iv=d!==0?impactVal(r.product,rec,d):null;if(iv!=null)varv+=iv;}});});
+      if(rec.qty!==''&&rec.qty!=null){const d=num(rec.qty)-r.wms;const iv=d!==0?impactVal(r.product,rec,d):null;if(iv!=null){varv+=iv;if(note!=='Misplaced')adjustv+=iv;}}});});
   strip.innerHTML=`
     <div class="kpi kpi-click" data-drill="all"><div class="lab">Locations</div><div class="val">${tot.toLocaleString()}</div><div class="delta">to count</div></div>
     <div class="kpi hl kpi-click" data-drill="counted"><div class="lab">Counted</div><div class="val">${Math.round(counted/tot*100)||0}%</div><div class="delta">${counted.toLocaleString()} lines</div></div>
     <div class="kpi kpi-click" data-drill="adjust"><div class="lab">Adjust</div><div class="val">${adjust}</div><div class="delta">≥1 off</div></div>
     <div class="kpi kpi-click" data-drill="recount"><div class="lab">Re-Count</div><div class="val" style="color:#d6455d">${recount}</div><div class="delta">over threshold</div></div>
     <div class="kpi kpi-click" data-drill="empty"><div class="lab">Empty locs</div><div class="val">${empty}</div><div class="delta">expected empty</div></div>
-    <div class="kpi kpi-click" data-drill="variance"><div class="lab">Net variance</div><div class="val">${varv?('£'+Math.round(varv).toLocaleString()):'—'}</div><div class="delta">count − WMS</div></div>`;
+    <div class="kpi kpi-click" data-drill="adjust"><div class="lab">Net adjustment</div><div class="val">${adjustv?((adjustv<0?'-£':'£')+Math.round(Math.abs(adjustv)).toLocaleString()):'—'}</div><div class="delta">in/out, excl. misplaced</div></div>`;
   strip.querySelectorAll('[data-drill]').forEach(k=>k.onclick=()=>openDrill(k.dataset.drill));
   const navy='#16294D',navy2='#22406e',orange='#F5A200',grid='#eaeef5';
   if(typeof Chart==='undefined')return;   // offline / no signal — skip charts, KPIs & tables still work
@@ -3064,7 +3064,8 @@ function anTopLines(b,R){
   var minuses=adj.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,10);
   var netAll=adj.reduce(function(s,r){return s+r.impact;},0);
   var pSum=pluses.reduce(function(s,r){return s+r.impact;},0), mSum=minuses.reduce(function(s,r){return s+r.impact;},0);
-  b.innerHTML='<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The highest-value lines that actually changed the net position \u2014 genuine adjustments where stock was written <b>in</b> or <b>out</b>. Misplaced stock is excluded because it nets off (right stock, wrong bay) and doesn\u2019t change the true total. Click any row to see every bay for that product.</div></div>'+
+  b.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="anLinesPdf" style="font-size:12.5px">\u2b07 Export these lines to PDF</button></div>'+
+   '<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The highest-value lines that actually changed the net position \u2014 genuine adjustments where stock was written <b>in</b> or <b>out</b>. Misplaced stock is excluded because it nets off (right stock, wrong bay) and doesn\u2019t change the true total. Click any row to see every bay for that product.</div></div>'+
    '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+
    anKpi('Adjusted in (+)',anSgnG(adj.filter(function(r){return r.impact>0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine surplus adjustments',null)+
    anKpi('Adjusted out (\u2212)',anSgnG(adj.filter(function(r){return r.impact<0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine shortfall adjustments',null)+
@@ -3080,6 +3081,33 @@ function anTopLines(b,R){
    anLineTable('Top 10 highest-value adjustments out (\u2212)','stock written out \u00b7 click a row to drill',minuses,-1);
   window.__Rtl=R;
   b.querySelectorAll('[data-prod]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));};});
+  var pb=document.getElementById('anLinesPdf');if(pb)pb.onclick=function(){anExportLinesPdf(pluses,minuses,netAll);};
+}
+function anExportLinesPdf(pluses,minuses,netAll){
+  var allImp=(window.__Rtl||[]).reduce(function(s,r){return s+r.impact;},0);var misp=allImp-netAll;
+  var now=new Date();var ds=now.toLocaleDateString('en-GB')+' '+now.toLocaleTimeString('en-GB').slice(0,5);
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function g(n){return (n<0?'-':'')+'\u00a3'+Math.abs(Math.round(n||0)).toLocaleString();}
+  function rows(arr){return arr.map(function(r,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(r.aLabel)+'</td><td>'+esc(r.loc)+'</td><td><b>'+esc(r.prod)+'</b></td><td>'+esc(r.desc)+'</td><td class="n">'+Math.round(r.wms).toLocaleString()+'</td><td class="n">'+Math.round(r.cnt).toLocaleString()+'</td><td class="n">'+(r.diff>0?'+':'')+Math.round(r.diff).toLocaleString()+'</td><td class="n '+(r.impact<0?'dn':'up')+'">'+(r.impact>0?'+':'')+g(r.impact)+'</td><td>'+esc(r.note)+'</td></tr>';}).join('');}
+  var head='<tr><th class="n">#</th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="n">WMS</th><th class="n">Count</th><th class="n">Diff</th><th class="n">\u00a3 Value</th><th>Reason</th></tr>';
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>Lecico Stock Take \u2013 Top +/\u2212 Adjustment Lines</title><style>'+
+    'body{font-family:"Segoe UI",Arial,sans-serif;color:#1b2740;margin:26px;font-size:12px}'+
+    'h1{font-size:18px;margin:0 0 2px;color:#16294D}h2{font-size:14px;margin:22px 0 7px;color:#16294D}'+
+    '.sub{color:#6b7688;font-size:11.5px;margin-bottom:14px}'+
+    '.bx{border:1px solid #d6455d;border-radius:8px;padding:9px 12px;background:#fbeef1;font-size:11.5px;margin:10px 0 4px;color:#3a2f63;line-height:1.55}'+
+    'table{border-collapse:collapse;width:100%;margin-top:4px}th,td{border:1px solid #d9dfea;padding:4px 7px;text-align:left}'+
+    'th{background:#16294D;color:#fff;font-size:11px}td.n,th.n{text-align:right}tr:nth-child(even) td{background:#f6f8fc}'+
+    '.up{color:#1a7d47;font-weight:bold}.dn{color:#c0304a;font-weight:bold}@media print{body{margin:12mm}}'+
+    '</style></head><body>'+
+    '<h1>Lecico Stock Take \u2013 Top +/\u2212 Adjustment Lines</h1>'+
+    '<div class="sub">Genuine adjustments (stock written in/out), misplaced excluded \u00b7 generated '+esc(ds)+'</div>'+
+    '<div class="bx"><b>Net adjustment '+g(netAll)+'</b> (excl. misplaced). Net variance '+g(allImp)+' = Net adjustment '+g(netAll)+' + Misplaced residual '+g(misp)+'.</div>'+
+    '<h2>Top 10 highest-value adjustments IN (+)</h2><table>'+head+rows(pluses)+'</table>'+
+    '<h2>Top 10 highest-value adjustments OUT (\u2212)</h2><table>'+head+rows(minuses)+'</table>'+
+    '</body></html>';
+  var w=window.open('','_blank');if(!w){toast&&toast('Allow pop-ups to export the PDF');return;}
+  w.document.open();w.document.write(html);w.document.close();
+  setTimeout(function(){try{w.focus();w.print();}catch(e){}},350);
 }
 function anTop(b,R){
   var o={};R.forEach(function(r){var p=o[r.prod]||(o[r.prod]={prod:r.prod,desc:r.desc,over:0,short:0,net:0,gross:0,lines:0});if(r.impact>0)p.over+=r.impact;else if(r.impact<0)p.short+=r.impact;p.net+=r.impact;p.gross+=Math.abs(r.impact);if(r.impact!==0)p.lines++;});
