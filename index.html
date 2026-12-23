@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23d</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23f</span></p>
     </div>
   </main>
 
@@ -3064,19 +3064,12 @@ function anTopLines(b,R){
   var minuses=adj.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,10);
   var netAll=adj.reduce(function(s,r){return s+r.impact;},0);
   var pSum=pluses.reduce(function(s,r){return s+r.impact;},0), mSum=minuses.reduce(function(s,r){return s+r.impact;},0);
-  b.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="anLinesPdf" style="font-size:12.5px">\u2b07 Export these lines to PDF</button></div>'+
+  b.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn" id="anLinesPdf" style="font-size:12.5px">\ud83d\udda8 Print blind re-count sheet</button></div>'+
    '<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The highest-value lines that actually changed the net position \u2014 genuine adjustments where stock was written <b>in</b> or <b>out</b>. Misplaced stock is excluded because it nets off (right stock, wrong bay) and doesn\u2019t change the true total. Click any row to see every bay for that product.</div></div>'+
    '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+
    anKpi('Adjusted in (+)',anSgnG(adj.filter(function(r){return r.impact>0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine surplus adjustments',null)+
    anKpi('Adjusted out (\u2212)',anSgnG(adj.filter(function(r){return r.impact<0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine shortfall adjustments',null)+
    anKpi('Net adjustment',anSgnG(netAll),'excluding misplaced',null)+'</div>'+
-   (function(){var allImp=R.reduce(function(s,r){return s+r.impact;},0);var misp=allImp-netAll;return '<div class="card" style="border-left:4px solid #5b43c7"><div class="cb" style="font-size:12.5px;padding:12px 15px;line-height:1.65">'+
-     '<b>Why this differs from the Net Variance on the header.</b> They count different things.<br>'+
-     '\u2022 <b>Net adjustment</b> ('+anSgnG(netAll)+') is only the stock we genuinely wrote <b>in or out</b> \u2014 misplaced stock is left out.<br>'+
-     '\u2022 <b>Net variance</b> ('+anSgnG(allImp)+') is <b>every</b> line, misplaced included.<br>'+
-     'The difference is the <b>misplaced residual</b> ('+anSgnG(misp)+'): misplaced stock should cancel out (right stock, wrong bay) but never does so perfectly, because the quantity found over in one bay rarely exactly matches the quantity found short in another. That leftover is real \u2014 usually a product counted over somewhere with no matching shortfall recorded.'+
-     '<div style="margin-top:9px;padding:8px 11px;background:#f4f2fc;border-radius:8px;font-size:12px;color:#3a2f63"><b>Net variance ='+'</b> Net adjustment ('+anSgnG(netAll)+') + Misplaced residual ('+anSgnG(misp)+') = <b>'+anSgnG(allImp)+'</b></div>'+
-     '</div></div>';})()+
    anLineTable('Top 10 highest-value adjustments in (+)','stock written in \u00b7 click a row to drill',pluses,1)+
    anLineTable('Top 10 highest-value adjustments out (\u2212)','stock written out \u00b7 click a row to drill',minuses,-1);
   window.__Rtl=R;
@@ -3084,28 +3077,35 @@ function anTopLines(b,R){
   var pb=document.getElementById('anLinesPdf');if(pb)pb.onclick=function(){anExportLinesPdf(pluses,minuses,netAll);};
 }
 function anExportLinesPdf(pluses,minuses,netAll){
-  var allImp=(window.__Rtl||[]).reduce(function(s,r){return s+r.impact;},0);var misp=allImp-netAll;
-  var now=new Date();var ds=now.toLocaleDateString('en-GB')+' '+now.toLocaleTimeString('en-GB').slice(0,5);
+  var now=new Date();var ds=now.toLocaleDateString('en-GB');
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-  function g(n){return (n<0?'-':'')+'\u00a3'+Math.abs(Math.round(n||0)).toLocaleString();}
-  function rows(arr){return arr.map(function(r,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(r.aLabel)+'</td><td>'+esc(r.loc)+'</td><td><b>'+esc(r.prod)+'</b></td><td>'+esc(r.desc)+'</td><td class="n">'+Math.round(r.wms).toLocaleString()+'</td><td class="n">'+Math.round(r.cnt).toLocaleString()+'</td><td class="n">'+(r.diff>0?'+':'')+Math.round(r.diff).toLocaleString()+'</td><td class="n '+(r.impact<0?'dn':'up')+'">'+(r.impact>0?'+':'')+g(r.impact)+'</td><td>'+esc(r.note)+'</td></tr>';}).join('');}
-  var head='<tr><th class="n">#</th><th>Area</th><th>Loc</th><th>Product</th><th>Description</th><th class="n">WMS</th><th class="n">Count</th><th class="n">Diff</th><th class="n">\u00a3 Value</th><th>Reason</th></tr>';
-  var html='<!doctype html><html><head><meta charset="utf-8"><title>Lecico Stock Take \u2013 Top +/\u2212 Adjustment Lines</title><style>'+
-    'body{font-family:"Segoe UI",Arial,sans-serif;color:#1b2740;margin:26px;font-size:12px}'+
-    'h1{font-size:18px;margin:0 0 2px;color:#16294D}h2{font-size:14px;margin:22px 0 7px;color:#16294D}'+
-    '.sub{color:#6b7688;font-size:11.5px;margin-bottom:14px}'+
-    '.bx{border:1px solid #d6455d;border-radius:8px;padding:9px 12px;background:#fbeef1;font-size:11.5px;margin:10px 0 4px;color:#3a2f63;line-height:1.55}'+
-    'table{border-collapse:collapse;width:100%;margin-top:4px}th,td{border:1px solid #d9dfea;padding:4px 7px;text-align:left}'+
-    'th{background:#16294D;color:#fff;font-size:11px}td.n,th.n{text-align:right}tr:nth-child(even) td{background:#f6f8fc}'+
-    '.up{color:#1a7d47;font-weight:bold}.dn{color:#c0304a;font-weight:bold}@media print{body{margin:12mm}}'+
+  // BLIND re-count sheet: combine the top +/- adjustment lines, dedupe by bay+product, hide all figures
+  var seen={},items=[];
+  pluses.concat(minuses).forEach(function(r){var k=r.area+'|'+r.loc+'|'+r.prod;if(seen[k])return;seen[k]=1;items.push(r);});
+  items.sort(function(a,b){return (a.aLabel+a.loc).localeCompare(b.aLabel+b.loc);});
+  var rows=items.map(function(r,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(r.aLabel)+'</td><td class="bay">'+esc(r.loc)+'</td><td class="pr">'+esc(r.prod)+'</td><td>'+esc(r.desc)+'</td><td class="bl"></td><td class="bl2"></td></tr>';}).join('');
+  if(!items.length)rows='<tr><td colspan="7" style="text-align:center;padding:16px;color:#888">No items to re-count</td></tr>';
+  var head='<tr><th class="n">#</th><th>Area</th><th>Location</th><th>Product</th><th>Description</th><th class="bl">Counted qty</th><th class="bl2">Checker / notes</th></tr>';
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>Lecico \u2013 Blind Re-Count Sheet</title><style>'+
+    'body{font-family:"Segoe UI",Arial,sans-serif;color:#1b2740;margin:22px;font-size:12px}'+
+    'h1{font-size:19px;margin:0 0 2px;color:#16294D}'+
+    '.sub{color:#6b7688;font-size:11.5px;margin-bottom:10px}'+
+    '.meta{display:flex;gap:26px;font-size:12px;margin:8px 0 14px}.meta span{border-bottom:1px solid #1b2740;min-width:150px;display:inline-block}'+
+    '.bx{border:1px solid #16294D;border-radius:8px;padding:8px 12px;background:#eef2f9;font-size:11.5px;margin-bottom:12px;color:#16294D}'+
+    'table{border-collapse:collapse;width:100%}th,td{border:1px solid #c7cfdd;padding:6px 7px;text-align:left;vertical-align:middle}'+
+    'th{background:#16294D;color:#fff;font-size:11px}td.n,th.n{text-align:center;width:26px}'+
+    'td.bay,td.pr{font-weight:bold;white-space:nowrap}'+
+    'th.bl,td.bl{width:90px}th.bl2,td.bl2{width:150px}td.bl,td.bl2{background:#fffdf5}'+
+    'tr{height:30px}tbody tr:nth-child(even) td{background:#f6f8fc}tbody tr:nth-child(even) td.bl,tbody tr:nth-child(even) td.bl2{background:#fffdf5}'+
+    '@media print{body{margin:10mm}}'+
     '</style></head><body>'+
-    '<h1>Lecico Stock Take \u2013 Top +/\u2212 Adjustment Lines</h1>'+
-    '<div class="sub">Genuine adjustments (stock written in/out), misplaced excluded \u00b7 generated '+esc(ds)+'</div>'+
-    '<div class="bx"><b>Net adjustment '+g(netAll)+'</b> (excl. misplaced). Net variance '+g(allImp)+' = Net adjustment '+g(netAll)+' + Misplaced residual '+g(misp)+'.</div>'+
-    '<h2>Top 10 highest-value adjustments IN (+)</h2><table>'+head+rows(pluses)+'</table>'+
-    '<h2>Top 10 highest-value adjustments OUT (\u2212)</h2><table>'+head+rows(minuses)+'</table>'+
+    '<h1>Blind Re-Count Sheet</h1>'+
+    '<div class="sub">Lecico Stock Take \u00b7 '+items.length+' items to re-count \u00b7 generated '+esc(ds)+'</div>'+
+    '<div class="meta">Counter: <span></span> &nbsp; Date: <span></span></div>'+
+    '<div class="bx">Count what is physically present in each location and write the figure in \u201cCounted qty\u201d. Do <b>not</b> look up the system quantity \u2014 this is a blind count.</div>'+
+    '<table>'+head+rows+'</table>'+
     '</body></html>';
-  var w=window.open('','_blank');if(!w){toast&&toast('Allow pop-ups to export the PDF');return;}
+  var w=window.open('','_blank');if(!w){if(typeof toast==='function')toast('Allow pop-ups to print the sheet');return;}
   w.document.open();w.document.write(html);w.document.close();
   setTimeout(function(){try{w.focus();w.print();}catch(e){}},350);
 }
