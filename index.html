@@ -686,7 +686,7 @@ body.view-only .asg-board,body.view-only .asg-tray{pointer-events:none}
           <div class="cb"><div id="importLogBox"></div></div></div>
       </section>
 
-      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23a</span></p>
+      <p class="foot">Lecico Stock Take Dashboard · house style · data stays on this computer (saved in your browser) · <span id="appver" style="opacity:.7">build 2026-12-23b</span></p>
     </div>
   </main>
 
@@ -3059,16 +3059,18 @@ function anLineTable(title,sub,rows,sign){
   return h+'</tbody></table></div></div></div>';
 }
 function anTopLines(b,R){
-  var pluses=R.filter(function(r){return r.impact>0;}).sort(function(a,b){return b.impact-a.impact;}).slice(0,10);
-  var minuses=R.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,10);
+  var adj=R.filter(function(r){return r.note!=='Misplaced'&&r.impact!==0;});
+  var pluses=adj.filter(function(r){return r.impact>0;}).sort(function(a,b){return b.impact-a.impact;}).slice(0,10);
+  var minuses=adj.filter(function(r){return r.impact<0;}).sort(function(a,b){return a.impact-b.impact;}).slice(0,10);
+  var netAll=adj.reduce(function(s,r){return s+r.impact;},0);
   var pSum=pluses.reduce(function(s,r){return s+r.impact;},0), mSum=minuses.reduce(function(s,r){return s+r.impact;},0);
-  b.innerHTML='<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The ten highest-value individual lines on each side \u2014 the single bay/product corrections that moved the most money. Includes every adjustment: count corrections, re-count confirmations and misplaced-stock fixes. Click any row to see every bay for that product.</div></div>'+
+  b.innerHTML='<div class="card" style="border-left:4px solid var(--orange)"><div class="cb" style="font-size:12.5px;padding:11px 14px">The highest-value lines that actually changed the net position \u2014 genuine adjustments where stock was written <b>in</b> or <b>out</b>. Misplaced stock is excluded because it nets off (right stock, wrong bay) and doesn\u2019t change the true total. Click any row to see every bay for that product.</div></div>'+
    '<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'+
-   anKpi('Top 10 surplus value',anSgnG(pSum),'highest + lines',null)+
-   anKpi('Top 10 shortfall value',anSgnG(mSum),'highest \u2212 lines',null)+
-   anKpi('Combined top-20 net',anSgnG(pSum+mSum),'these 20 lines',null)+'</div>'+
-   anLineTable('Top 10 highest-value surpluses (+)','found more than WMS \u00b7 click a row to drill',pluses,1)+
-   anLineTable('Top 10 highest-value shortfalls (\u2212)','found less than WMS \u00b7 click a row to drill',minuses,-1);
+   anKpi('Adjusted in (+)',anSgnG(adj.filter(function(r){return r.impact>0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine surplus adjustments',null)+
+   anKpi('Adjusted out (\u2212)',anSgnG(adj.filter(function(r){return r.impact<0;}).reduce(function(s,r){return s+r.impact;},0)),'all genuine shortfall adjustments',null)+
+   anKpi('Net adjustment',anSgnG(netAll),'excluding misplaced',null)+'</div>'+
+   anLineTable('Top 10 highest-value adjustments in (+)','stock written in \u00b7 click a row to drill',pluses,1)+
+   anLineTable('Top 10 highest-value adjustments out (\u2212)','stock written out \u00b7 click a row to drill',minuses,-1);
   window.__Rtl=R;
   b.querySelectorAll('[data-prod]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.prod;anDrill(p+' \u2014 all bays','',R.filter(function(r){return r.prod===p;}));};});
 }
